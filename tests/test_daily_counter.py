@@ -30,3 +30,12 @@ def test_a_card_row_and_a_legacy_row_count_once_each_and_a_linked_row_not_at_all
     _row(db, "voc_V2", None, 2)            # legacy row: no card_id
     _row(db, "voc_V1", "ex_E1", 3)         # element credited by an exercise
     assert _items(db) == 2
+
+
+def test_the_headline_and_the_heatmap_agree_on_an_exercise_with_linked_elements(app, db):
+    """ST-10: `learner_day.answers` (headline, streak) counts the same cards as `daily_stats.items_reviewed` (heatmap): 1, not 3."""
+    from lapp.services.data_collection import home_stats
+    c = _client(app, db)
+    c.post("/api/exercise/score", json=_body([_result("voc_V1", 1.0), _result("voc_V2", 0.0)]))    # the exercise row + 2 linked rows
+    assert _items(db) == 1
+    assert home_stats.home(U, None)["today"]["answers"] == 1
