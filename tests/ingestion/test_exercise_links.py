@@ -54,13 +54,14 @@ def test_accept_keeps_an_exercise_that_matches_no_element_flagged(app, db, media
         assert ex.review_reason == "no association found" and not ex.related_vocabulary
 
 
-def test_an_imported_exercise_without_a_grammar_is_held_for_review_when_the_lesson_has_one(app, db, media_root, scheduled):
+def test_an_imported_exercise_without_a_grammar_is_ready_when_the_lesson_has_one(app, db, media_root, scheduled):
+    """The grammar rule belongs to the generator (EG-15); a parsed exercise linked to some element is not held for lacking a grammar."""
     grammar = {"kind": "grammar", "fields": {"title": "Greeting", "explanation": "Used to greet", "example_sentences": []}}
     res = _accept(app, db, media_root, [_ex("Say hello"), grammar])
     assert res.status_code == 200
     with db.session_scope() as s:
         ex = s.query(Exercise).filter(Exercise.lesson_id == "lesson_L1").one()
-        assert not ex.related_grammar and ex.review_reason == "no grammar linked"
+        assert not ex.related_grammar and ex.related_vocabulary and ex.review_reason is None
 
 
 def test_an_imported_exercise_with_its_grammar_is_ready(app, db, media_root, scheduled):
