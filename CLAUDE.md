@@ -12,13 +12,16 @@ folder-README rule from `docs/rules/docs-hygiene.md` when editing it. Entry poin
 - Architecture, key files, env vars, migrations: `docs/ARCHITECTURE.md`
 - Domain knowledge (data model, exercises, review/scoring, AI, auth, i18n, collaboration, document
   parsing/ingestion, study tracking): `docs/domain/`
-- Operational rules (docs hygiene, git workflow, UI acceptance tests): `docs/rules/`; owner's hand tests: `docs/tests/` (skill `ui-acceptance-test`)
+- Operational rules (docs hygiene, git workflow, ticket flow, UI acceptance tests): `docs/rules/`; owner's hand tests: `docs/tests/` (skill `ui-acceptance-test`)
 - Specs and plans (spec first, then plan, then code): `docs/specs/`, `docs/plans/`
 - Skills (graphify, ponytail, superpowers, ui-ux-pro-max): `docs/skills/`
 - Session history: `docs/logs/CHANGELOG.md`, then `docs/logs/sessions/`
 
 ## Before Starting Any Task
 
+0. Follow the ticket flow (`docs/rules/ticket-flow.md`): step 1 — create or check the task `slug` in the
+   CHANGELOG and sessions before any edit — is never skipped; steps 2–3 (plan, review) may be skipped for
+   fixes or small tasks.
 1. Check `docs/logs/CHANGELOG.md`, then the relevant `docs/logs/sessions/` file.
 2. Structural questions → query the graph (`/graphify query`, `path`, `explain`); never grep or
    spawn a sub-agent for this.
@@ -28,10 +31,12 @@ folder-README rule from `docs/rules/docs-hygiene.md` when editing it. Entry poin
 
 ## After Modifying Code
 
-Run `/graphify --update <changed paths>` before ending the turn — every turn, no exceptions.
+Run `/graphify --update <changed paths>` before ending the turn — every turn, no exceptions. Then finish the
+after-turn hygiene of `docs/rules/ticket-flow.md`: `docs/domain/`, session log and `CHANGELOG`.
 
 ## Non-Negotiable Rules
 
+- Every session follows the ticket flow and its after-turn hygiene (`docs/rules/ticket-flow.md`): a `slug` before work starts; graphify update, `docs/domain/`, session log and `CHANGELOG` before the turn ends.
 - Never push directly to `main` or `test` — work on `dev` or a feature branch (see `docs/rules/git-workflow.md`).
 - All DB access goes through `db_manager`; service methods use `@transactional` and pass `commit=False`.
 - IDs come from `db_manager.generate_new_id()` — never hand-rolled.
