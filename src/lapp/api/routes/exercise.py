@@ -11,7 +11,6 @@ from ...services.system_data import UserPreferencesService
 from ...services.capabilities import capability_for, gated_api
 from ...utils.request import parse_json
 from ...core.database import db_manager
-from ...services.features.exercise import lesson_has_grammar
 from ...services.features.studied_types import studied_types
 from ...models.containers import Lesson
 logger = logging.getLogger(__name__)
@@ -208,10 +207,6 @@ def create_exercise():
         # Validate request data
         data = parse_json(ExerciseDict)
         require_write(data.lesson_id)
-        if not data.machine_made and not data.related_grammar:      # a hand-made exercise names a grammar of its lesson (EX-17)
-            with db_manager.session_scope() as s:
-                if lesson_has_grammar(data.lesson_id, s):
-                    return jsonify({'error': 'grammar_required'}), 400
 
         # Create exercise
         exercise = exercise_service.create(data, as_dict=True)

@@ -78,7 +78,8 @@ class StudyActivity:
         db_manager.insert(obj=entry, session=session, commit=False)
         daily_stats_service.update(progress_tracking_id=entry.id, day=day, session=session)
         commitment_log_service.apply_progress_tracking(progress_tracking_id=entry.id, day=day, session=session)
-        row.answers += 1
+        if entry.counts_as_card:                  # ST-10: an exercise's linked-element rows score but are not answers
+            row.answers += 1
         just = False
         if not row.validated and row.answers >= prefs.streak_min_answers:
             just = self._validate(user_id, language_id, row, session)

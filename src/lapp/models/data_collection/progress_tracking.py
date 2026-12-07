@@ -28,6 +28,12 @@ class ProgressTracking(BaseDataCollectionModel):
     # Foreign keys
     element_id = Column(String, nullable=False)  # No FK — BaseElementModel is abstract
 
+    @property
+    def counts_as_card(self) -> bool:
+        """RC-27/ST-10: the one definition of "an answer" for every counter (daily stats, learner day). A row an exercise wrote for a
+        linked element is scored, not counted; legacy rows without `card_id` count."""
+        return self.card_id is None or self.element_id == self.card_id
+
     def get_element(self):
         """Resolve element_id to its concrete model instance."""
         if not self.element_id:

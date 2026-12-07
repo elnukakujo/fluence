@@ -71,3 +71,42 @@ def test_deleting_a_language_keeps_the_streak(db):
     with db.session_scope() as s:
         row = s.query(LearnerDay).filter_by(user_id=U, day=date(2026, 11, 2)).one()
         assert row.validated and row.streak_length == 1
+
+
+def _linked(lang, day, element, card):
+    from lapp.services.data_collection import study_activity
+    with patch(CLOCK, return_value=day), patch.object(study_activity, "review_card_id", return_value=card):
+        return StudyActivity().record(U, lang, ProgressTrackingDict(
+            element_id=element, element_type="vocabulary", element_status="learning", score_before=0.0, score_after=10.0,
+            result=True, duration_ms=1000.0), tz="UTC")
+
+
+def _day_answers(day):
+    with db_manager.session_scope() as s:
+        return s.query(LearnerDay).filter_by(user_id=U, day=day).one().answers
+
+
+def test_linked_element_rows_are_not_answers_and_do_not_validate_the_day(db):
+    """ST-10: the streak minimum counts cards. 19 cards plus 19 rows an exercise wrote for its elements is still 19 answers."""
+    _seed(db)
+    day = date(2026, 11, 2)
+    _answer("lang_S1", day, 19)
+    for _ in range(19):
+        status = _linked("lang_S1", day, "voc_2", "ex_E1")        # linked row: scored, not counted
+    assert _day_answers(day) == 19 and not status.validated and status.answers == 19
+    assert _answer("lang_S1", day).validated                  # the 20th card validates
+
+
+def test_a_card_whose_element_is_the_card_counts_and_a_legacy_row_without_card_id_counts(db):
+    _seed(db)
+    day = date(2026, 11, 2)
+    _linked("lang_S1", day, "voc_1", "voc_1")                      # the card itself
+    _linked("lang_S1", day, "ex_E1", "ex_E1")                      # an exercise's own row
+    with patch(CLOCK, return_value=day):
+        StudyActivity().record(U, "lang_S1", ProgressTrackingDict(
+            element_id="voc_9", element_type="vocabulary", element_status="learning", score_before=0.0, score_after=1.0,
+            result=True, duration_ms=1.0), tz="UTC")
+    with db_manager.session_scope() as s:                     # make the third row a legacy one (no card_id)
+        from lapp.models.data_collection import ProgressTracking
+        s.query(ProgressTracking).filter_by(element_id="voc_9").update({"card_id": None})
+    assert _day_answers(day) == 3

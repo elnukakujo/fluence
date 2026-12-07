@@ -221,14 +221,13 @@ export default function ExerciseForm({
 
     const isLines = exerciseType === "reading" || exerciseType === "dictation";   // the lines are the content; the question is an optional instruction
 
-    const [linkError, setLinkError] = useState<"link" | "grammar" | null>(null);   // which rule the last save broke
+    const [linkError, setLinkError] = useState(false);   // the last save had no linked element
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const linked = relatedVocabularies.length + relatedGrammars.length + relatedCalligraphies.length > 0;
-        const needsGrammar = (lessonElements.grammars?.length ?? 0) > 0 && relatedGrammars.length === 0;     // EX-17: a grammar of the lesson, when it has one
-        setLinkError(!linked ? "link" : needsGrammar ? "grammar" : null);
-        if (!linked || needsGrammar) return;       // every exercise belongs to at least one element of its lesson
+        setLinkError(!linked);
+        if (!linked) return;       // every exercise belongs to at least one element of its lesson (a grammar is not required: that rule is the generator's, EG-15)
 
         const currentPath = window.location.pathname;
         const pathParts = currentPath.split("/");
@@ -447,7 +446,7 @@ export default function ExerciseForm({
                             setSelectedElements={setRelatedCalligraphies}
                             label={t("associatedCalligraphies")}
                         />}
-                        {linkError && <InlineError>{t(linkError === "grammar" ? "grammarRequired" : "linkRequired")}</InlineError>}
+                        {linkError && <InlineError>{t("linkRequired")}</InlineError>}
                     </section>
 
                     <TagSelector

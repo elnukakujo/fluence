@@ -1,4 +1,4 @@
-"""EX-17: a hand-made exercise names a grammar of its lesson when the lesson has one."""
+"""A hand-made exercise is not bound to the grammar rule (it is the AI generator's, EG-15..18): a lesson with a grammar does not require one."""
 from lapp.models.system_data import User
 from lapp.models.containers import Language, Lesson
 from lapp.models.components import Word
@@ -26,10 +26,16 @@ def _post(app, **over):
     return c.post("/api/exercise/", json=body)
 
 
-def test_create_without_grammar_is_rejected_when_the_lesson_has_one(app, db):
+def test_create_without_grammar_is_allowed_when_the_lesson_has_one(app, db):
     _seed(db)
-    r = _post(app)
-    assert r.status_code == 400 and r.get_json()["error"] == "grammar_required"
+    assert _post(app).status_code == 201
+
+
+def test_create_without_any_link_is_still_not_a_grammar_error(app, db):
+    """The grammar rule is gone; the route no longer answers `grammar_required` whatever is (not) linked."""
+    _seed(db)
+    r = _post(app, related_vocabulary=[])
+    assert (r.get_json() or {}).get("error") != "grammar_required"
 
 
 def test_create_with_a_grammar_is_accepted(app, db):
@@ -42,6 +48,6 @@ def test_create_is_allowed_when_the_lesson_has_no_grammar(app, db):
     assert _post(app).status_code == 201
 
 
-def test_machine_made_create_is_not_checked_by_the_route(app, db):
+def test_machine_made_create_is_accepted_too(app, db):
     _seed(db)
     assert _post(app, machine_made=True).status_code == 201
