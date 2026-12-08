@@ -36,7 +36,7 @@ function scopeQuery(p: ScopeParams): URLSearchParams {
   if (p.scope === "tag") q.set("tag_id", p.tag_id);
   if (p.scope === "source") q.set("source_id", p.source_id);
   if (p.scope === "type") { q.set("type", p.type); }
-  if (p.scope === "free") q.set("ids", p.ids.join(","));
+  if (p.scope === "free") { if (p.ids.length) q.set("ids", p.ids.join(",")); else q.set("resume", "1"); }   // no ids: "pick up the pending custom review"
   return q;
 }
 
@@ -63,7 +63,7 @@ export async function completeReview(languageId: string, cards: number): Promise
 
 // --- The pending review lives on the server (RC-29) -------------------------------------------------------------------------------------
 
-/** The server's key of a scope's pending review (`daily`, `lesson:<id>`, `type:<type>` …); `null` for `free`, which stays in this browser. */
+/** The server's key of a scope's pending review (`daily`, `lesson:<id>`, `type:<type>`, `free` …): one per language, the custom review's ids are frozen as its pile. */
 export function scopeKeyOf(p: ScopeParams): string | null {
   switch (p.scope) {
     case "daily": return "daily";
@@ -71,7 +71,7 @@ export function scopeKeyOf(p: ScopeParams): string | null {
     case "tag": return `tag:${p.tag_id}`;
     case "source": return `source:${p.source_id}`;
     case "type": return `type:${p.type}`;
-    default: return null;
+    case "free": return "free";
   }
 }
 
@@ -103,6 +103,10 @@ export async function deleteResume(languageId: string, scopeKey: string): Promis
 export async function getQueueOrResume(languageId: string, params: ScopeParams): Promise<{ items: ReviewCard[]; resume?: { sessionId: string; done: string[]; swaps: number } }> {
   const key = scopeKeyOf(params);
   const pending = key ? await getResumeQueue(languageId, key).catch(() => null) : null;      // a failing lookup never blocks a review
-  if (pending && pending.items.some((c) => !c.spare)) return { items: pending.items, resume: { sessionId: pending.session_id, done: pending.done, swaps: pending.swaps } };
+  const slots = pending?.items.filter((c) => !c.spare) ?? [];
+  // A custom review with ids in the URL is resumed only while those ids hold its cards (a reload); other ids start a new session that replaces the pending one.
+  const same = params.scope !== "free" || params.ids.length === 0 || slots.every((c) => params.ids.includes(c.id!));
+  if (pending && slots.length && same) return { items: pending.items, resume: { sessionId: pending.session_id, done: pending.done, swaps: pending.swaps } };
+  if (params.scope === "free" && params.ids.length === 0) return { items: [] };       // "resume" with nothing pending (finished elsewhere)
   return { items: await getQueue(languageId, params) };
 }

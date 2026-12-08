@@ -27,7 +27,7 @@ def test_put_get_list_delete(app, db):
 
 
 @pytest.mark.parametrize("patch", [
-    {"scope_key": "free"}, {"scope_key": "lesson:"}, {"scope_key": "type:word"}, {"scope_key": "tag:a b"}, {"scope_key": 5},
+    {"scope_key": "lesson:"}, {"scope_key": "type:word"}, {"scope_key": "tag:a b"}, {"scope_key": 5},
     {"session_id": "bad id!"}, {"session_id": "x" * 65}, {"session_id": ""},
     {"card_ids": ["x" * 81]}, {"card_ids": [f"c{i}" for i in range(1001)]}, {"card_ids": "nope"}, {"card_ids": [1]},
     {"queue_len": -1}, {"queue_len": 9}, {"queue_len": "2"}, {"swaps": -1}, {"swaps": "a"}, {"done": "x"}, {"done": [3]},
@@ -40,7 +40,7 @@ def test_malformed_bodies_are_refused(app, db, patch):
 def test_read_and_delete_validate_the_scope_too(app, db):
     _seed(db)
     c = client(app)
-    assert c.get(URL + "?scope=free").status_code == 400
+    assert c.get(URL + "?scope=nope").status_code == 400
     assert c.delete(URL + "?scope=nope").status_code == 400
     assert c.delete(URL).status_code == 400
 
@@ -73,3 +73,14 @@ def test_resume_queue_serves_the_pile_as_cards(app, db):
     assert [i.get("card_id") or i["id"] for i in body["items"]] == ["voc_V1#back", "gram_G0", "voc_V1#front"]
     assert [i["spare"] for i in body["items"]] == [False, False, False]
     assert "score" in body["items"][0] or "is_leech" in body["items"][0]       # merged with the learner's scores like any queue
+
+
+def test_the_custom_review_is_stored_too_one_per_language(app, db):
+    """`free` (a custom review's explicit ids, frozen as its pile) is a scope like the others; a second custom review replaces the first."""
+    _seed(db)
+    c = client(app)
+    assert c.put(URL, json={**BODY, "scope_key": "free"}).status_code == 200
+    assert c.put(URL, json={**BODY, "scope_key": "free", "session_id": "s2", "card_ids": ["gram_G0"], "queue_len": 1, "done": []}).status_code == 200
+    assert c.get(URL).get_json() == [{"scope_key": "free", "session_id": "s2", "done": 0, "total": 1}]
+    assert c.get(URL + "?scope=free").get_json()["card_ids"] == ["gram_G0"]
+    assert c.delete(URL + "?scope=free").status_code == 200 and c.get(URL).get_json() == []

@@ -1,4 +1,5 @@
-import ResumeReset from "@/components/review/resumeReset";
+import ReviewEntry from "@/components/review/reviewEntry";
+import { queueHref } from "@/api/review";
 import NavButton from "@/components/layout/navButton";
 import DeleteButton from "@/components/ui/buttons/deleteButton";
 import CollaborateButton from "@/components/collaboration/collaborateButton";
@@ -42,13 +43,12 @@ export default async function Language({ params }: { params: Promise<{ language_
         <main className="flex flex-col gap-6">
             <LanguageHeaderCard language={language} summary={summary}>
                 <nav aria-label={t("studyActions")} className="flex flex-wrap gap-2">
-                    <NavButton path={`${base}/review`} className="btn btn-primary min-h-11">
-                        <p>{summary ? tHome("reviewNow", { count: summary.due }) : t("dailyReview")}</p>
-                    </NavButton>
-                    <ResumeReset languageId={language_id} scope={{ scope: "daily" }} />
-                    <NavButton path={`${base}/review/custom`}>
-                        <p>{t("reviewCustom")}</p>
-                    </NavButton>
+                    <ReviewEntry languageId={language_id} scope={{ scope: "daily" }} href={`${base}/review`} className="btn btn-primary min-h-11" pendingClassName="w-full sm:w-auto">
+                        {summary ? tHome("reviewNow", { count: summary.due }) : t("dailyReview")}
+                    </ReviewEntry>
+                    <ReviewEntry languageId={language_id} scope={{ scope: "free", ids: [] }} href={`${base}/review/custom`} resumeHref={queueHref(language_id, { scope: "free", ids: [] })} resumeLabel={t("resumeCustom")} className="btn btn-secondary" pendingClassName="w-full sm:w-auto">
+                        {t("reviewCustom")}
+                    </ReviewEntry>
                     {language.current_lesson_id && <NavButton path={`${base}/lesson/${language.current_lesson_id}`}>
                         <p>{t("goToCurrentLesson")}</p>
                     </NavButton>}

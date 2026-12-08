@@ -1,12 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { queueHref } from "@/api/review";
 import EmptyState from "@/components/ui/emptyState";
 import TypeCards from "./typeCards";
-import ResumeReset from "./resumeReset";
+import ReviewEntry from "./reviewEntry";
 import type { TypeStats } from "@/api/dailyStats";
 
 type Choice = { id: string; label: string; color?: string };
@@ -41,6 +40,7 @@ export default function CustomReviewPicker({ languageId, types, sources, tags, s
 
     return (
         <section className="flex flex-col gap-4">
+            <ReviewEntry hideIdle languageId={languageId} scope={{ scope: "free", ids: [] }} href={queueHref(languageId, { scope: "free", ids: [] })} resumeLabel={t("resumeCustom")} groupClassName="self-start" />
             <div role="tablist" aria-label={t("customTabsLabel")} className="flex flex-wrap gap-x-5 border-b border-gray-300 dark:border-gray-700">
                 {TABS.map((tab) => (
                     <button key={tab} ref={(el) => { refs.current[tab] = el; }} type="button" role="tab" id={`custom-tab-${tab}`}
@@ -60,12 +60,11 @@ export default function CustomReviewPicker({ languageId, types, sources, tags, s
                 ) : (
                     <ul className="flex list-none flex-wrap gap-3 pl-0">
                         {list.map((c) => (
-                            <li key={c.id} className="flex items-center gap-2">
-                                <Link className="btn btn-secondary min-h-11 inline-flex items-center gap-2" href={hrefOf(active, c.id)}>
+                            <li key={c.id} className="flex max-w-full">
+                                <ReviewEntry languageId={languageId} scope={active === "source" ? { scope: "source", source_id: c.id } : { scope: "tag", tag_id: c.id }} href={hrefOf(active, c.id)} className="btn btn-secondary min-h-11 gap-2" resumeLabel={t("resumeIn", { name: c.label })}>
                                     {c.color && <span aria-hidden className="inline-block h-3 w-3 rounded-full" style={{ background: c.color }} />}
                                     {c.label}
-                                </Link>
-                                <ResumeReset languageId={languageId} scope={active === "source" ? { scope: "source", source_id: c.id } : { scope: "tag", tag_id: c.id }} />
+                                </ReviewEntry>
                             </li>
                         ))}
                     </ul>

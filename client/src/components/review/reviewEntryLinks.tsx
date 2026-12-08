@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { getAvailableLanguages } from "@/api/language";
 import { queueHref, type ScopeParams } from "@/api/review";
 import type Language from "@/interface/containers/Language";
 import { getCurrentUserId } from "@/utils/user_cookie";
-import ResumeReset from "./resumeReset";
+import ReviewEntry from "./reviewEntry";
 
 /** "Review this …" buttons, one per language the learner studies (tags and sources belong to the learner, the queue to a language). */
 export default async function ReviewEntryLinks({ scope }: { scope: ScopeParams }) {
@@ -17,7 +16,7 @@ export default async function ReviewEntryLinks({ scope }: { scope: ScopeParams }
             <h2 className="font-serif text-lg text-ink">{t("reviewThis")}</h2>
             <ul className="flex list-none flex-wrap gap-3 pl-0">
                 {languages.map((l) => (
-                    <li key={l.id} className="flex items-center gap-2"><Link className="btn btn-secondary" href={queueHref(l.id!, scope)}>{t("reviewIn", { name: l.name })}</Link><ResumeReset languageId={l.id!} scope={scope} /></li>
+                    <li key={l.id} className="flex max-w-full"><ReviewEntry languageId={l.id!} scope={scope} href={queueHref(l.id!, scope)} className="btn btn-secondary" resumeLabel={t("resumeIn", { name: l.name })}>{t("reviewIn", { name: l.name })}</ReviewEntry></li>
                 ))}
             </ul>
         </section>

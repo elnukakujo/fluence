@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { BookOpen, PenLine, Puzzle, ScrollText } from "lucide-react";
 import { queueHref } from "@/api/review";
 import type { TypeStats } from "@/api/dailyStats";
-import ResumeReset from "./resumeReset";
+import ReviewEntry from "./reviewEntry";
 
 const ICONS: Record<string, typeof BookOpen> = { vocabulary: BookOpen, grammar: ScrollText, calligraphy: PenLine, exercise: Puzzle };
 
@@ -51,10 +50,9 @@ export default function TypeCards({ languageId, types, stats }: { languageId: st
                 })}
             </div>
             <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-1 flex items-center gap-2 border-t border-border bg-surface px-1 py-3 md:bottom-0">
-                <Link className="btn btn-primary inline-flex min-h-11 flex-1 items-center justify-center gap-2 sm:flex-none" href={href}>
+                <ReviewEntry key={current} languageId={languageId} scope={{ scope: "type", type: current }} href={href} className="btn btn-primary min-h-11 justify-center" groupClassName="flex-1 sm:flex-none">
                     {t("typeStart", { type: t(`typeLabel.${current}`) })}{cards !== undefined && ` · ${t("typeCount", { total: cards })}`}{cur && cards !== cur.total && ` · ${t("typeWords", { total: cur.total })}`}
-                </Link>
-                <ResumeReset key={current} languageId={languageId} scope={{ scope: "type", type: current }} />
+                </ReviewEntry>
             </div>
         </>
     );

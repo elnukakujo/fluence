@@ -153,7 +153,7 @@ def complete_review(language_id: str):
 
 
 # --- The pending review (RC-29) ---------------------------------------------------------------------------------------------------------
-SCOPE_KEY = re.compile(r"daily|(lesson|tag|source):[A-Za-z0-9_-]{1,64}|type:(vocabulary|grammar|calligraphy|character|exercise)")
+SCOPE_KEY = re.compile(r"daily|free|(lesson|tag|source):[A-Za-z0-9_-]{1,64}|type:(vocabulary|grammar|calligraphy|character|exercise)")
 SESSION_ID = re.compile(r"[A-Za-z0-9_-]{1,64}")
 MAX_CARDS, MAX_ID = 1000, 80
 
@@ -181,10 +181,10 @@ def list_resume(language_id: str):
         - Review
     parameters:
         - {name: language_id, in: path, type: string, required: true}
-        - {name: scope, in: query, type: string, description: "daily, lesson:<id>, tag:<id>, source:<id> or type:<type>; omitted = every pending scope"}
+        - {name: scope, in: query, type: string, description: "daily, free, lesson:<id>, tag:<id>, source:<id> or type:<type>; omitted = every pending scope"}
     responses:
         200: {description: "[{scope_key, session_id, done, total}], or {session_id, card_ids, queue_len, swaps, done} / null for one scope"}
-        400: {description: unknown scope key (free is never stored)}
+        400: {description: unknown scope key}
     """
     require_write(language_id)
     if 'scope' not in request.args:

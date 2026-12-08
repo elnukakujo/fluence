@@ -65,11 +65,11 @@ describe("review resume on the server", () => {
         expect(localStorage.getItem("review-resume:/")).toBeNull();
     });
 
-    it("a free review never touches the server", async () => {
+    it("a custom review (free) is saved like any other scope, its ids frozen as the pile", async () => {
         render(<ReviewSession items={[g("g1"), g("g2")]} options={{ languageId: "lang1", scope: { scope: "free", ids: ["g1"] } }} />);
         await userEvent.click(screen.getByRole("button", { name: /g1/ }));
         await userEvent.click(screen.getByRole("button", { name: "Next" }));
-        expect(sync.syncResume).not.toHaveBeenCalled();
+        expect(sync.syncResume).toHaveBeenLastCalledWith("lang1", expect.objectContaining({ scope_key: "free", card_ids: ["g1", "g2"], queue_len: 2, done: ["g1"] }));
     });
 });
 

@@ -11,7 +11,7 @@ vi.mock("@/api/review", async (orig) => ({ ...(await orig<typeof import("@/api/r
 import CustomReviewPicker from "./customReviewPicker";
 import ByTypeRedirect from "@/app/languages/[language_id]/review/by-type/page";
 import { redirect } from "next/navigation";
-import { forgetPending } from "./resumeReset";
+import { forgetPending } from "./reviewEntry";
 
 beforeEach(() => { forgetPending(); listResume.mockResolvedValue([]); });
 
@@ -43,12 +43,20 @@ describe("custom review picker", () => {
     expect(screen.getByRole("link", { name: /Review Vocabulary · 110 cards · 55 words/ })).toBeInTheDocument();
   });
 
-  it("tells where an interrupted review of the chosen type stands, with the restart arrow beside the start bar", async () => {
+  it("an interrupted review of the chosen type replaces the start bar's link with 'Resume review' and the attached arrow", async () => {
     listResume.mockResolvedValue([{ scope_key: "type:vocabulary", session_id: "s", done: 3, total: 4 }]);
     picker({ stats: STATS });
-    expect(await screen.findByText("Resume 3 / 4")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Review Vocabulary/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Start over" })).toBeInTheDocument();
+    const resume = await screen.findByRole("link", { name: "Resume review, 3 of 4 answered" });
+    expect(resume).toHaveAttribute("href", "/languages/lang_1/review/queue?scope=type&type=vocabulary");
+    expect(screen.queryByRole("link", { name: /Review Vocabulary/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Start over/ })).toBeInTheDocument();
+  });
+
+  it("a pending custom review (free) shows a 'Resume custom review' button above the tabs, and nothing when none is pending", async () => {
+    listResume.mockResolvedValue([{ scope_key: "free", session_id: "s", done: 1, total: 9 }]);
+    picker({ stats: STATS });
+    const resume = await screen.findByRole("link", { name: "Resume custom review, 1 of 9 answered" });
+    expect(resume).toHaveAttribute("href", "/languages/lang_1/review/queue?scope=free&resume=1");
   });
 
   it("choosing another type moves the start bar to it", async () => {

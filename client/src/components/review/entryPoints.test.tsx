@@ -52,8 +52,11 @@ describe("scope from the URL", () => {
     render(await QueuePage({ params: Promise.resolve({ language_id: "l1" }), searchParams: Promise.resolve({ scope: "free", ids: "voc_1,gram_2" }) }));
     expect(api.getQueueOrResume).toHaveBeenCalledWith("l1", { scope: "free", ids: ["voc_1", "gram_2"] });
   });
+  it("'free' without ids but with resume=1 is a custom review to pick up", () => {
+    expect(scopeFromQuery({ scope: "free", resume: "1" })).toEqual({ scope: "free", ids: [] });
+  });
   it("falls back to the daily queue when the scope or its id is missing or unknown", () => {
-    for (const q of [{}, { scope: "lesson" }, { scope: "nope", lesson_id: "x" }, { scope: "free", ids: "" }]) {
+    for (const q of [{}, { scope: "lesson" }, { scope: "nope", lesson_id: "x" }, { scope: "free", ids: "" }, { scope: "free" }]) {
       expect(scopeFromQuery(q)).toEqual({ scope: "daily" });
     }
   });

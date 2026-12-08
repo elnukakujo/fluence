@@ -1,6 +1,6 @@
 "use client";
 
-import ResumeReset from "@/components/review/resumeReset";
+import ReviewEntry from "@/components/review/reviewEntry";
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type Language from '@/interface/containers/Language';
@@ -42,10 +42,9 @@ export default function LanguageOverviewCard({ language, summary }: { language: 
             {summary ? <LanguageSummaryCard language={summary} /> : <ScoreDisplay score={language.score} />}
             {summary && (
                 <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/languages/${language.id}/review`} className="btn btn-primary above-link min-h-11 flex-1 justify-center">
+                    <ReviewEntry languageId={language.id!} scope={{ scope: "daily" }} href={`/languages/${language.id}/review`} className="btn btn-primary min-h-11 justify-center" groupClassName="above-link flex-1">
                         {tHome("reviewNow", { count: summary.due })}
-                    </Link>
-                    <ResumeReset languageId={language.id!} scope={{ scope: "daily" }} className="above-link" />
+                    </ReviewEntry>
                 </div>
             )}
         </article>

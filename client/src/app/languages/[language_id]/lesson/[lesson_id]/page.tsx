@@ -1,4 +1,4 @@
-import ResumeReset from "@/components/review/resumeReset";
+import ReviewEntry from "@/components/review/reviewEntry";
 import VocabularyList from "@/components/elements/vocabularyList";
 import GrammarList from "@/components/elements/grammarList";
 import CalligraphyList from "@/components/elements/calligraphyList";
@@ -50,10 +50,9 @@ export default async function Lesson({ params }: { params: Promise<{ language_id
         <main className="flex flex-col gap-6">
             <LessonHeaderCard lesson={lesson} counts={{ voc: shows.voc ? vocabularies.length : undefined, gram: shows.gram ? grammars.length : undefined, call: shows.call ? calligraphies.length : undefined, ex: shows.ex ? exercises.length : undefined }}>
                 <nav aria-label={t("studyActions")} className="flex flex-wrap gap-2">
-                    <NavButton path={queueHref(language_id, { scope: "lesson", lesson_id })} className="btn btn-primary min-h-11">
-                        <p>{t("reviewLesson")}</p>
-                    </NavButton>
-                    <ResumeReset languageId={language_id} scope={{ scope: "lesson", lesson_id }} />
+                    <ReviewEntry languageId={language_id} scope={{ scope: "lesson", lesson_id }} href={queueHref(language_id, { scope: "lesson", lesson_id })} className="btn btn-primary min-h-11">
+                        {t("reviewLesson")}
+                    </ReviewEntry>
                     <NavButton path={`/languages/${language_id}`}>
                         <p>{t("backToLanguage")}</p>
                     </NavButton>
