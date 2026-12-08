@@ -68,7 +68,7 @@ export default function TagForm({ tag, navDisabled = false, onSuccess }: { tag?:
         await createTag(element);
       }
       if (!navDisabled) {
-        router.push(`/tags`);
+        router.push(`/library/tags`);
         router.refresh();
       }
     } catch (error) {

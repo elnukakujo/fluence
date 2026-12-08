@@ -30,7 +30,7 @@ describe("LabelList", () => {
     expect(screen.queryByRole("button", { name: "Tags" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox", { name: "Select three" }));
     await userEvent.click(screen.getByRole("button", { name: "Merge" }));
-    expect(nav.push).toHaveBeenCalledWith("/tags/merge?a=tag_1&b=tag_3");
+    expect(nav.push).toHaveBeenCalledWith("/library/tags/merge?a=tag_1&b=tag_3");
   });
 
   it("reorders the tags with the arrows and saves the order", async () => {
@@ -61,7 +61,7 @@ describe("MergeLabels", () => {
     await userEvent.type(screen.getByLabelText("Name"), "both");
     await userEvent.click(screen.getByRole("button", { name: "Merge" }));
     expect(api.mergeTags).toHaveBeenCalledWith(expect.objectContaining({ keep_id: "tag_1", merge_id: "tag_2", name: "both" }));
-    expect(nav.push).toHaveBeenCalledWith("/tags/tag_1");
+    expect(nav.push).toHaveBeenCalledWith("/library/tags/tag_1");
   });
   it("keeping the other one swaps the survivor and prefills its fields; errors show inline", async () => {
     render(<MergeLabels kind="tag" a={tag("tag_1", "one")} b={tag("tag_2", "two")} />);

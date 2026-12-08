@@ -53,3 +53,12 @@ export function tabOf(path: string): Tab {
 	if (path === "/more" || UNDER_MORE.test(path)) return "more";
 	return "home";
 }
+
+/** Below `md` (the width where the bottom bar shows): /more is a real step, so Back from the inbox lands there. */
+export const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+
+/** Back target for the page the browser is on. */
+export const backTarget = (path: string) => parentOf(path, { phone: isPhone() }) ?? "/";
+
+/** A review or practice run: the tab bar steps aside (focus mode). */
+export const inSession = (p: string) => /\/review\/(?:queue|by-type)$|\/(?:flashcard|ex\/practice)$/.test(p);
