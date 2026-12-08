@@ -2,8 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import { Ban, Check, Combine, Library as KeepIcon, ListFilter, PenLine } from "lucide-react";
 import Modal from "@/components/ui/dialogs/modal";
 import ItemActionBar from "@/components/elements/itemActionBar";
@@ -231,7 +230,7 @@ export default function ReviewPanel({ jobId, filename, candidates, addLabel, onA
             {enhanceId === c.id && <RegenerateForm withRequest withType={false} goLabel={t("enhanceGo")} hint={t("enhanceHint")} busy={reloadingId === c.id}
               onSubmit={(o) => reload(row, o.request ?? t("enhanceDefault"))} onCancel={() => setEnhanceId(null)} />}
           </>}
-          preview={row.explanation ? <div className="grammar-preview overflow-x-auto"><Markdown remarkPlugins={[remarkGfm]}>{row.explanation}</Markdown></div> : undefined}
+          preview={row.explanation ? <div className="grammar-preview overflow-x-auto"><Markdown>{row.explanation}</Markdown></div> : undefined}
           badge={generated ? t("generatedBadge") : c.status === "verified" ? t("verifiedBadge") : t("checkBadge")}
           badgeTitle={generated ? t("generatedBadgeTitle") : confirmedTitle}>
           <Field label={t("title")}>

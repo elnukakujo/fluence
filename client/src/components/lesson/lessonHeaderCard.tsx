@@ -3,8 +3,7 @@
 import { useTranslations } from "next-intl";
 import Lesson from "@/interface/containers/Lesson";
 import SharedBadge from "../collaboration/sharedBadge";
-import Markdown from "react-markdown";
-import remarkGfm from 'remark-gfm';
+import Markdown from "@/components/ui/markdown";
 
 type Counts = { voc?: number; gram?: number; call?: number; ex?: number };       // a kind the course does not study is left out
 
@@ -22,7 +21,7 @@ export default function LessonHeaderCard({ lesson, counts, children }: { lesson:
                             && <SharedBadge count={lesson.collaborators.length} />}
                 </header>
                 {lesson.description && <div className="prose-sm text-muted">
-                    <Markdown remarkPlugins={[remarkGfm]}>{lesson.description}</Markdown>
+                    <Markdown>{lesson.description}</Markdown>
                 </div>}
                 {children && <div className="mt-auto pt-2">{children}</div>}
             </div>

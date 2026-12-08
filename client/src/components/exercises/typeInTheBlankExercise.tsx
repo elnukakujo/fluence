@@ -6,8 +6,7 @@ import { useAttemptScoring } from "./useAttemptScoring";
 import { blankQuality } from "@/utils/typedAnswer";
 import type Exercise from "@/interface/features/Exercise";
 import { useEffect, useState } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import { useTranslations } from "next-intl";
 import AutoWidthInput from "@/components/ui/input/autoWidthInput";
 import { getExerciseLevel } from "@/utils/speech_levels";
@@ -108,7 +107,7 @@ export default function TypeInTheBlankExercise({ exercise, onFinished }: Omit<Ex
             {text_support.trim() !== "" && (
                 <section>
                     <h3>{t("textSupportColon")}</h3>
-                    <Markdown remarkPlugins={[remarkGfm]}>{text_support}</Markdown>
+                    <Markdown>{text_support}</Markdown>
                 </section>
             )}
             <ElementMediaCard element={exercise}/>

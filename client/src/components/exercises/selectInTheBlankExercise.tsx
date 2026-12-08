@@ -3,8 +3,7 @@
 import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useEffect, useState } from "react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import { useTranslations } from "next-intl";
 import shuffle from 'lodash/shuffle';
 import ElementMediaCard from "@/components/elements/elementMediaCard";
@@ -107,7 +106,7 @@ export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<
             {text_support.trim() !== "" && (
                 <section>
                     <h3>{t("textSupportColon")}</h3>
-                    <Markdown remarkPlugins={[remarkGfm]}>{text_support}</Markdown>
+                    <Markdown>{text_support}</Markdown>
                 </section>
             )}
             <ElementMediaCard element={exercise}/>

@@ -4,8 +4,7 @@ import DeleteButton from "@/components/ui/buttons/deleteButton";
 import ExerciseFilter from "@/components/exercises/exerciseFilter";
 import ExerciseStatus from "@/components/exercises/exerciseStatus";
 import Exercise from "@/interface/features/Exercise";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import LessonItems, { SelectAllRow, SelectBox, SelectToggle } from "@/components/elements/itemSelection";
 import { getLessonById } from "@/api/lesson";
 import { getLanguageById } from "@/api/language";
@@ -57,7 +56,7 @@ export default async function ExercisesPage({ params, searchParams }: { params: 
                                         <ExerciseStatus exercise={exercise} />
                                     </div>
                                     {!['type_in_the_blank', 'select_in_the_blank', 'conversation'].includes(exercise.exercise_type!) && (
-                                        <Markdown remarkPlugins={[remarkGfm]}>{exercise.question}</Markdown>
+                                        <Markdown>{exercise.question}</Markdown>
                                     )}
                                     {['type_in_the_blank', 'select_in_the_blank'].includes(exercise.exercise_type!) && (
                                         <span className="flex flex-row gap-2">

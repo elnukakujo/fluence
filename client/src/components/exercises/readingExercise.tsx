@@ -4,8 +4,7 @@ import { useFinished, type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Languages } from "lucide-react";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import Exercise from "@/interface/features/Exercise";
 import { creditExercise } from "./creditExercise";
 import { useLineAudio } from "./lineAudio";
@@ -37,7 +36,7 @@ export default function ReadingExercise({ exercise, onFinished }: Omit<ExerciseR
     return (
         <div className="card flex flex-col space-y-4">
             {exercise.question && <h3>{exercise.question}</h3>}
-            {exercise.text_support?.trim() && <Markdown remarkPlugins={[remarkGfm]}>{exercise.text_support}</Markdown>}
+            {exercise.text_support?.trim() && <Markdown>{exercise.text_support}</Markdown>}
             <ol className="flex flex-col gap-3 list-none pl-0">
                 {content.lines.map((line, i) => (
                     <li key={i} className="flex flex-col gap-1">
