@@ -1,5 +1,6 @@
 "use client";
 
+import ReviewEntry from "@/components/review/reviewEntry";
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type Language from '@/interface/containers/Language';
@@ -40,9 +41,11 @@ export default function LanguageOverviewCard({ language, summary }: { language: 
             </header>
             {summary ? <LanguageSummaryCard language={summary} /> : <ScoreDisplay score={language.score} />}
             {summary && (
-                <Link href={`/languages/${language.id}/review`} className="btn btn-primary above-link min-h-11 justify-center">
-                    {tHome("reviewNow", { count: summary.due })}
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                    <ReviewEntry languageId={language.id!} href={`/languages/${language.id}/review`} className="btn btn-primary min-h-11 justify-center" groupClassName="above-link flex-1">
+                        {tHome("reviewNow", { count: summary.due })}
+                    </ReviewEntry>
+                </div>
             )}
         </article>
     );

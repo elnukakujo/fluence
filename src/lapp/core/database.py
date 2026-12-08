@@ -54,6 +54,7 @@ ID_PREFIXES = {
     "ChangeLog": "chg_C",
     "LearnerDay": "lday_D",
     "WeeklySnapshot": "wsnap_W",
+    "ReviewResume": "rres_R",
 }
 
 # Backing store for generate_new_id()'s atomic counters. One row per entity

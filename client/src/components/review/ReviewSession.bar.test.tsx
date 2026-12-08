@@ -38,23 +38,21 @@ describe("the pinned bar in a review", () => {
     });
 });
 
-describe("resume", () => {
-    it("a reopened queue skips the cards already answered and keeps the same session", async () => {
+describe("a review without a scope (the lesson flashcards)", () => {
+    it("keeps nothing in the browser: one pending review per language, and it lives on the server", async () => {
         localStorage.clear();
-        window.history.pushState({}, "", "/languages/lang1/review/queue?scope=type&type=vocabulary");
+        window.history.pushState({}, "", "/languages/lang1/lesson/l1/voc/flashcard");
         m.score.mockResolvedValue({});
-        const first = render(<ReviewSession items={[word("front"), word("back")]} options={{ languageId: "lang1" }} />);
+        const first = render(<ReviewSession items={[word("front"), word("back")]} options={{ languageId: "lang1", finishAction: "lesson" }} />);
         await userEvent.click(screen.getByText("Click to reveal"));
         await userEvent.click(screen.getByText(/good/i));
         await userEvent.click(screen.getByRole("button", { name: /^Next$/ }));
+        expect(Object.keys(localStorage).filter((k) => k.startsWith("review-resume:"))).toEqual([]);
         first.unmount();
-        render(<ReviewSession items={[word("front"), word("back")]} options={{ languageId: "lang1" }} />);
+        render(<ReviewSession items={[word("front"), word("back")]} options={{ languageId: "lang1", finishAction: "lesson" }} />);
         await userEvent.click(await screen.findByText("Click to reveal"));
         await userEvent.click(screen.getByText(/good/i));
-        await userEvent.click(screen.getByRole("button", { name: "See results" }));       // the front was skipped: this was the last card
-        expect(await screen.findByTestId("summary-bar")).toBeInTheDocument();
-        expect(screen.queryByText("Click to reveal")).toBeNull();                       // the result stands alone
-        expect(localStorage.getItem("review-resume:/languages/lang1/review/queue?scope=type&type=vocabulary")).toBeNull();      // finished: nothing to resume
+        expect(screen.getByRole("button", { name: /^Next$/ })).toBeInTheDocument();       // a fresh session: the front is asked again, so this is not the last card
     });
 });
 

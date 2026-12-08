@@ -11,5 +11,6 @@ export function scopeFromQuery(q: Q): ScopeParams {
     if (scope === "source" && first(q.source_id)) return { scope, source_id: first(q.source_id) };
     if (scope === "type" && first(q.type)) return { scope, type: first(q.type) };
     if (scope === "free" && first(q.ids)) return { scope, ids: first(q.ids).split(",").filter(Boolean) };
+    if (scope === "free" && first(q.resume)) return { scope, ids: [] };
     return { scope: "daily" };
 }
