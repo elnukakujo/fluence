@@ -4,8 +4,7 @@ import FeedbackNote from "./feedbackNote";
 import { useFinished, type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import Image from 'next/image';
 import Exercise from "@/interface/features/Exercise";
 import { evaluateSpeech } from "@/api/process";
@@ -334,7 +333,7 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
             {textSupport.trim() !== "" && (
                 <section>
                     <h3>{t("support")}</h3>
-                    <Markdown remarkPlugins={[remarkGfm]}>{textSupport}</Markdown>
+                    <Markdown>{textSupport}</Markdown>
                 </section>
             )}
 

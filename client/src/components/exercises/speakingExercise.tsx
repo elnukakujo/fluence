@@ -4,8 +4,7 @@ import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useState, useCallback } from "react";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useTranslations } from "next-intl";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import { evaluateSpeech } from "@/api/process";
 import dynamic from 'next/dynamic';
 import { getExerciseLevel } from "@/utils/speech_levels";
@@ -83,7 +82,7 @@ export default function SpeakingExercise({ exercise, onFinished }: Omit<Exercise
             {text_support.trim() !== "" && (
                 <section>
                     <h3>{t("textSupport")} </h3>
-                    <Markdown remarkPlugins={[remarkGfm]}>{text_support}</Markdown>
+                    <Markdown>{text_support}</Markdown>
                 </section>
             )}
 

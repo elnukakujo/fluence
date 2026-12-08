@@ -4,8 +4,7 @@ import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 
 import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
 import { evaluateText } from "@/api/process";
@@ -59,12 +58,12 @@ export default function TranslateExercise({ exercise, onFinished }: Omit<Exercis
         <form className="card flex flex-col space-y-4" onSubmit={handleSubmit}>
             <section>
                 <h3>{t("textToTranslate")} </h3>
-                <Markdown remarkPlugins={[remarkGfm]}>{question}</Markdown>
+                <Markdown>{question}</Markdown>
             </section>
             {text_support.trim() !== "" && (
                 <section>
                     <h3>{t("textSupport")} </h3>
-                    <Markdown remarkPlugins={[remarkGfm]}>{text_support}</Markdown>
+                    <Markdown>{text_support}</Markdown>
                 </section>
             )}
             <ElementMediaCard element={exercise}/>

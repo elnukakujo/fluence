@@ -1,8 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from 'next/navigation';
-import Markdown from "react-markdown";
-import remarkGfm from 'remark-gfm';
+import Markdown from "@/components/ui/markdown";
 import type Lesson from "@/interface/containers/Lesson";
 import { languageProficiencySystems, getLevelLabel } from '@/utils/language_iso639';
 import SharedBadge from '../collaboration/sharedBadge';
@@ -26,7 +25,7 @@ export default function LessonOverviewCard({ language_code, lesson, languageId, 
                 <h3 className="font-serif text-lg text-ink line-clamp-2">{lesson.title}</h3>
             </header>
             <div className="index-divider line-clamp-4 flex-1 text-sm text-muted prose-sm">
-                <Markdown remarkPlugins={[remarkGfm]}>{lesson.description}</Markdown>
+                <Markdown>{lesson.description}</Markdown>
             </div>
             <footer>
                 <div className="flex items-center gap-2">
