@@ -55,7 +55,7 @@ export function tabOf(path: string): Tab {
 }
 
 /** Below `md` (the width where the bottom bar shows): /more is a real step, so Back from the inbox lands there. */
-export const isPhone = () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
+export const isPhone = () => typeof window !== "undefined" && !!window.matchMedia?.("(max-width: 767px)").matches;
 
 /** Back target for the page the browser is on. */
 export const backTarget = (path: string) => parentOf(path, { phone: isPhone() }) ?? "/";
