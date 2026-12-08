@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ArrowLeft, RotateCcw } from "lucide-react";
-import { backTarget } from "@/lib/navTree";
+import { parentOf } from "@/lib/navTree";
 import Breadcrumbs from "./breadcrumbs";
 import { useCrumbTitles } from "./useCrumbTitles";
 
 /** Desktop only, under the top bar: a labelled Back pill (the parent's name), the breadcrumbs, and the pending-review link. */
 export default function SubHeader({ path, pendingCount }: { path: string; pendingCount: number }) {
 	const t = useTranslations("navBar");
-	const parent = backTarget(path);
+	const parent = (parentOf(path) as string | null) ?? "/";   // desktop chain: this bar shows from md only, and server and client must agree
 	const title = useCrumbTitles([parent]);
 	return (
 		<div className="hidden border-b border-border bg-surface/70 md:block">
