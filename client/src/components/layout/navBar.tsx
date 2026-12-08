@@ -58,7 +58,7 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 								const active = current === tab;
 								return (
 									<Link key={href} href={href} aria-current={active ? (pathname === href ? "page" : "true") : undefined}
-										className={`relative whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-medium !no-underline transition-colors ${active ? "!text-accent-text" : "!text-muted hover:bg-accent-soft hover:!text-foreground"}`}>
+										className={`relative inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 text-sm font-medium !no-underline transition-colors ${active ? "!text-accent-text" : "!text-muted hover:bg-accent-soft hover:!text-foreground"}`}>
 										{t(key)}
 										{tab === "study" && pending.length > 0 && <span aria-hidden className="ml-1.5 inline-block size-2 rounded-full bg-badge align-middle" />}
 										{active && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />}

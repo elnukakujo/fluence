@@ -49,6 +49,7 @@ export default function LocaleSwitcher({ currentUserId }: { currentUserId: strin
 				optionHint={(l) => NAMES[l as Locale]}
 				className="w-[4.5rem]"
 				popupEnd
+				compact
 			/>
 		</div>
 	);

@@ -143,7 +143,7 @@ export default function SearchBar({ currentUserId, autoFocus = false }: { curren
             }
           }}
           placeholder={t("placeholder")}
-          className="input rounded-full pr-10"
+          className="input min-h-11 rounded-full pr-10"
         />
         {isLoading && (
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">

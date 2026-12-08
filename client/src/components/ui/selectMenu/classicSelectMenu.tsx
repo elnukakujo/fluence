@@ -40,6 +40,7 @@ export default function ClassicSelectMenu({
   className = "w-full max-w-64",
   lang,
   popupEnd = false,
+  compact = false,
 }: {
   label?: string;
   /** The accessible name when there is no visible label (a dropdown inside a table row or a toolbar). */
@@ -78,6 +79,8 @@ export default function ClassicSelectMenu({
   lang?: string;
   /** Open the list towards the left edge (a narrow control at the right end of a bar), at least 12rem wide. */
   popupEnd?: boolean;
+  /** A control inside a bar: 44 px tall, one line, the typing box takes no width of its own. */
+  compact?: boolean;
 }) {
   const t = useTranslations("ui");
   const [isOpen, setIsOpen] = useState(false);
@@ -168,7 +171,7 @@ export default function ClassicSelectMenu({
       <div
         onClick={() => { if (!disabled) { setIsOpen(true); inputRef.current?.focus(); } }}
         className={`
-          relative flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border px-2 py-1.5
+          relative flex ${compact ? "min-h-11 flex-nowrap" : "min-h-10 flex-wrap"} items-center gap-1.5 rounded-lg border px-2 py-1.5
           bg-surface border-border transition-colors ${disabled ? "opacity-50" : "cursor-pointer"}
           focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft
           ${isOpen ? "border-accent ring-2 ring-accent-soft" : ""}
@@ -204,7 +207,7 @@ export default function ClassicSelectMenu({
           onFocus={() => setIsOpen(true)}
           onKeyDown={onKeyDown}
           placeholder={loading ? t("loading") : multiple ? (selectedArray.length === 0 ? (placeholder ?? t("searchOrSelect")) : "") : singleValue !== "" || (singleValue === "" && options.includes("") && !placeholder) ? "" : (placeholder ?? t("searchOrSelect"))}
-          className="min-w-[80px] flex-1 bg-transparent text-sm text-foreground placeholder:text-muted outline-none"
+          className={`${compact ? "w-0 min-w-0" : "min-w-[80px]"} flex-1 bg-transparent text-sm text-foreground placeholder:text-muted outline-none`}
         />
 
         {/* Single mode: the chosen value, shown while not typing */}
