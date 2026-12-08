@@ -30,7 +30,7 @@ export default function HomeHeadline({ stats }: { stats: HomeStats }) {
 function Tile({ icon, label, value, note }: { icon: typeof faFire; label: string; value: string; note?: string }) {
     return (
         <div className="card flex flex-col justify-between gap-2">
-            <span className="tile-label flex items-center gap-2"><FontAwesomeIcon icon={icon} className="size-4 text-accent" aria-hidden />{label}</span>
+            <span className="tile-label flex items-center gap-2"><FontAwesomeIcon icon={icon} className="size-4 text-accent-text" aria-hidden />{label}</span>
             <strong className="tile-num">{value}</strong>
             {note && <span className="text-xs text-muted">{note}</span>}
         </div>

@@ -23,7 +23,7 @@ export default function ListCard({ icon: Icon, title, count, score, difficulty, 
   return (
     <section className="card flex flex-col gap-4" data-selecting={selecting} aria-label={title}>
       <header className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent"><Icon size={20} aria-hidden /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-text"><Icon size={20} aria-hidden /></span>
         <div className="min-w-0 flex-1">
           <h2 className="font-serif text-lg leading-tight">{title}</h2>
           <p className="text-sm text-muted">{t("listTotal", { count })}</p>

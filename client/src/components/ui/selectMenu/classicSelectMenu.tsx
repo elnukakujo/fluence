@@ -39,6 +39,8 @@ export default function ClassicSelectMenu({
   valueClassName = "",
   className = "w-full max-w-64",
   lang,
+  popupEnd = false,
+  compact = false,
 }: {
   label?: string;
   /** The accessible name when there is no visible label (a dropdown inside a table row or a toolbar). */
@@ -75,6 +77,10 @@ export default function ClassicSelectMenu({
   className?: string;
   /** Set for text in another script, so the browser picks the right font. */
   lang?: string;
+  /** Open the list towards the left edge (a narrow control at the right end of a bar), at least 12rem wide. */
+  popupEnd?: boolean;
+  /** A control inside a bar: 44 px tall, one line, the typing box takes no width of its own. */
+  compact?: boolean;
 }) {
   const t = useTranslations("ui");
   const [isOpen, setIsOpen] = useState(false);
@@ -165,7 +171,7 @@ export default function ClassicSelectMenu({
       <div
         onClick={() => { if (!disabled) { setIsOpen(true); inputRef.current?.focus(); } }}
         className={`
-          relative flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border px-2 py-1.5
+          relative flex ${compact ? "min-h-11 flex-nowrap" : "min-h-10 flex-wrap"} items-center gap-1.5 rounded-lg border px-2 py-1.5
           bg-surface border-border transition-colors ${disabled ? "opacity-50" : "cursor-pointer"}
           focus-within:border-accent focus-within:ring-2 focus-within:ring-accent-soft
           ${isOpen ? "border-accent ring-2 ring-accent-soft" : ""}
@@ -176,7 +182,7 @@ export default function ClassicSelectMenu({
             {optionColor?.(opt) && <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: optionColor(opt) }} aria-hidden="true" />}
             {chipLabel?.(opt) ?? formatLabel(opt)}
             <button type="button" disabled={disabled} onClick={(e) => { e.stopPropagation(); onChange(selectedArray.filter((o) => o !== opt)); }}
-              className="chip-remove text-accent" aria-label={t("removeOption", { option: chipLabel?.(opt) ?? formatLabel(opt) })}>
+              className="chip-remove text-accent-text" aria-label={t("removeOption", { option: chipLabel?.(opt) ?? formatLabel(opt) })}>
               <FontAwesomeIcon icon={faTimes} className="text-[10px]" aria-hidden="true" />
             </button>
           </span>
@@ -201,7 +207,7 @@ export default function ClassicSelectMenu({
           onFocus={() => setIsOpen(true)}
           onKeyDown={onKeyDown}
           placeholder={loading ? t("loading") : multiple ? (selectedArray.length === 0 ? (placeholder ?? t("searchOrSelect")) : "") : singleValue !== "" || (singleValue === "" && options.includes("") && !placeholder) ? "" : (placeholder ?? t("searchOrSelect"))}
-          className="min-w-[80px] flex-1 bg-transparent text-sm text-foreground placeholder:text-muted outline-none"
+          className={`${compact ? "w-0 min-w-0" : "min-w-[80px]"} flex-1 bg-transparent text-sm text-foreground placeholder:text-muted outline-none`}
         />
 
         {/* Single mode: the chosen value, shown while not typing */}
@@ -221,7 +227,7 @@ export default function ClassicSelectMenu({
       {/* Dropdown */}
       {isOpen && (
         <div ref={listRef} id={listId} role="listbox" aria-multiselectable={multiple} aria-label={label ?? ariaLabel}
-          className="card absolute left-0 right-0 top-full z-[70] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md">
+          className={`card absolute top-full z-[70] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md ${popupEnd ? "right-0 w-60 max-w-[calc(100vw-1rem)]" : "left-0 right-0"}`}>
           {visible.flat.length === 0 && !canCreate ? (
             <EmptyState className="px-3 py-2 text-sm">{t("noMatchingOptions")}</EmptyState>
           ) : (
@@ -247,7 +253,7 @@ export default function ClassicSelectMenu({
                       onClick={() => choose(option)}
                       className={`
                         flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors
-                        ${isSelected ? "text-accent font-medium" : "text-foreground"} ${i === active ? "bg-accent-soft" : ""}
+                        ${isSelected ? "text-accent-text font-medium" : "text-foreground"} ${i === active ? "bg-accent-soft" : ""}
                       `}
                     >
                       <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
@@ -267,7 +273,7 @@ export default function ClassicSelectMenu({
           {canCreate && (
             <button type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()}
               onClick={() => { setIsOpen(false); setSearchInput(""); onCreate!(typed); }}
-              className="flex w-full items-center gap-2 border-t border-border px-3 py-2 text-left text-sm text-accent hover:bg-accent-soft">
+              className="flex w-full items-center gap-2 border-t border-border px-3 py-2 text-left text-sm text-accent-text hover:bg-accent-soft">
               + {createLabel?.(typed) ?? t("createTyped", { typed })}
             </button>
           )}

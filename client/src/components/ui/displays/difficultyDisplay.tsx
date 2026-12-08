@@ -15,7 +15,7 @@ type LevelConfig = {
 
 const LEVELS_CONFIG: LevelConfig[] = [
   { max: 0.25, labelKey: "hard",    pip: "bg-danger",  text: "text-danger"  },
-  { max: 0.5,  labelKey: "medium",  pip: "bg-accent",  text: "text-accent"  },
+  { max: 0.5,  labelKey: "medium",  pip: "bg-accent",  text: "text-accent-text"  },
   { max: 0.75, labelKey: "easy",    pip: "bg-warning",   text: "text-warning"   },
   { max: 1.0,  labelKey: "trivial",  pip: "bg-success",   text: "text-success"   },
 ] as const;

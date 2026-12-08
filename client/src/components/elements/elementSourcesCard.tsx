@@ -14,7 +14,7 @@ export default function ElementSourcesCard({element} : {element: BaseElement}) {
                         <NavButton
                             key={source.id}
                             className="badge cursor-pointer transition-colors hover:bg-accent hover:text-primary-foreground"
-                            path={`/sources/${source.id}`}
+                            path={`/library/sources/${source.id}`}
                         >
                             {source.title}
                         </NavButton>

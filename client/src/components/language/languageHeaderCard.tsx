@@ -4,10 +4,9 @@ import { useTranslations } from "next-intl";
 import Language from "@/interface/containers/Language";
 import { ISO639_2T_to_LANGUAGE } from "@/utils/language_iso639";
 import SharedBadge from "../collaboration/sharedBadge";
-import Markdown from "react-markdown";
+import Markdown from "@/components/ui/markdown";
 import type { LanguageSummary } from "@/interface/dataCollection/HomeStats";
 import LevelMiniBar from "./levelMiniBar";
-import remarkGfm from 'remark-gfm';
 
 /** The language's identity and, as children, its study actions (the primary one is the daily review). */
 export default function LanguageHeaderCard({ language, summary, children }: { language: Language; summary?: LanguageSummary; children?: React.ReactNode }) {
@@ -32,7 +31,7 @@ export default function LanguageHeaderCard({ language, summary, children }: { la
                     {language.target_iso639_2t && <><span className="badge">{t("to")}</span>{ISO639_2T_to_LANGUAGE[language.target_iso639_2t]}</>}
                 </p>
                 {language.description && <div className="prose-sm text-muted">
-                    <Markdown remarkPlugins={[remarkGfm]}>{language.description}</Markdown>
+                    <Markdown>{language.description}</Markdown>
                 </div>}
                 {children && <div className="mt-auto pt-2">{children}</div>}
             </div>

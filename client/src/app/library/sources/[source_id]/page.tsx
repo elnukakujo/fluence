@@ -15,7 +15,7 @@ export default async function SourceDetailPage({ params }: { params: Promise<{ s
             <SourceCard source={source} />
             <ReviewEntryLinks scope={{ scope: "source", source_id }} />
             <span className="flex flex-row gap-4 mt-4">
-                <NavButton path={`/sources/${source_id}/update`}>
+                <NavButton path={`/library/sources/${source_id}/update`}>
                     {t("editSourceInformations")}
                 </NavButton>
                 <DeleteButton element_id={source_id} />

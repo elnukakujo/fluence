@@ -1,14 +1,20 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+const listResume = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ redirect: vi.fn(), useRouter: () => ({ replace }) }));
+vi.mock("@/api/review", async (orig) => ({ ...(await orig<typeof import("@/api/review")>()), listResume }));
 
 import CustomReviewPicker from "./customReviewPicker";
 import ByTypeRedirect from "@/app/languages/[language_id]/review/by-type/page";
 import { redirect } from "next/navigation";
+import { forgetPending } from "@/lib/review/pending";
+
+beforeEach(() => { vi.clearAllMocks(); forgetPending(); listResume.mockResolvedValue([]); });
 
 const sources = [{ id: "src_1", label: "Genki" }];
 const tags = [{ id: "tag_1", label: "travel", color: "#ff0000" }];
@@ -38,11 +44,19 @@ describe("custom review picker", () => {
     expect(screen.getByRole("link", { name: /Review Vocabulary · 110 cards · 55 words/ })).toBeInTheDocument();
   });
 
-  it("tells where an interrupted review of the chosen type stands", () => {
-    localStorage.setItem("review-resume:/languages/lang_1/review/queue?scope=type&type=vocabulary", JSON.stringify({ ids: ["a", "b", "c", "d"], done: ["a", "b", "c"], sessionId: "s", day: new Date().toLocaleDateString("sv") }));
+  it("while a review is pending the page is closed: it goes back to the language page, whatever the pending scope", async () => {
+    listResume.mockResolvedValue([{ scope_key: "type:vocabulary", session_id: "s", done: 3, total: 4, name: null }]);
     picker({ stats: STATS });
-    expect(screen.getByRole("link", { name: /Resume 3 \/ 4 · Review Vocabulary/ })).toBeInTheDocument();
-    localStorage.clear();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/languages/lang_1"));
+  });
+
+  it("with nothing pending (or a failing list) it stays", async () => {
+    picker({ stats: STATS });
+    await waitFor(() => expect(listResume).toHaveBeenCalled());
+    listResume.mockRejectedValue(new Error("x")); forgetPending();
+    picker({ stats: STATS });
+    await waitFor(() => expect(listResume).toHaveBeenCalledTimes(2));
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("choosing another type moves the start bar to it", async () => {

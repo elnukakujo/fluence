@@ -24,3 +24,14 @@ describe("secondary text keeps WCAG AA (4.5:1) on every surface", () => {
         });
     }
 });
+
+describe("accent as text and the badge fill keep WCAG AA (nav redesign task 8)", () => {
+    for (const [name, block, fallback] of [["light", light, null], ["dark", dark, light]] as const) {
+        const pick = (n: string) => (block.includes(`--${n}:`) ? get(block, n) : get(fallback!, n));
+        it(`${name} theme: --accent-text on background, surface and accent-soft`, () => {
+            const text = get(block, "accent-text");
+            for (const bg of ["background", "surface", "accent-soft"]) expect(ratio(text, pick(bg))).toBeGreaterThanOrEqual(4.5);
+        });
+        it(`${name} theme: white on --badge`, () => expect(ratio("#ffffff", get(block, "badge"))).toBeGreaterThanOrEqual(4.5));
+    }
+});

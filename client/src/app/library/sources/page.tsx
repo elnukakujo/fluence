@@ -17,7 +17,7 @@ export default async function SourcesPage() {
         <div className="flex flex-col gap-4">
             <div className="flex justify-between items-baseline">
                 <h1>{t("sources")}</h1>
-                <NavButton path="/sources/new">{t("newSource")}</NavButton>
+                <NavButton path="/library/sources/new">{t("newSource")}</NavButton>
             </div>
 
             <LabelList kind="source" empty={<EmptyState>{t("noSourcesYet")}</EmptyState>}

@@ -1,11 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { pendingOf } from "@/lib/review/pending";
 import { queueHref } from "@/api/review";
 import EmptyState from "@/components/ui/emptyState";
 import TypeCards from "./typeCards";
+import ReviewEntry from "./reviewEntry";
 import type { TypeStats } from "@/api/dailyStats";
 
 type Choice = { id: string; label: string; color?: string };
@@ -18,7 +20,10 @@ export default function CustomReviewPicker({ languageId, types, sources, tags, s
     languageId: string; types: string[]; sources: Choice[]; tags: Choice[]; stats?: TypeStats | null;
 }) {
     const t = useTranslations("languages");
+    const router = useRouter();
     const [active, setActive] = useState<Tab>("type");
+    // One review per language: this page defines a review, so it is closed while one is pending (the server page redirects too; this catches a page restored by Back).
+    useEffect(() => { pendingOf(languageId).then((e) => { if (e) router.replace(`/languages/${languageId}`); }); }, [languageId, router]);
     const refs = useRef<Record<Tab, HTMLButtonElement | null>>({ type: null, source: null, tag: null });
 
     const move = (e: React.KeyboardEvent, from: Tab) => {      // WAI-ARIA tabs: arrows wrap, Home/End jump, focus follows selection
@@ -59,11 +64,11 @@ export default function CustomReviewPicker({ languageId, types, sources, tags, s
                 ) : (
                     <ul className="flex list-none flex-wrap gap-3 pl-0">
                         {list.map((c) => (
-                            <li key={c.id}>
-                                <Link className="btn btn-secondary min-h-11 inline-flex items-center gap-2" href={hrefOf(active, c.id)}>
+                            <li key={c.id} className="flex max-w-full">
+                                <ReviewEntry languageId={languageId} href={hrefOf(active, c.id)} className="btn btn-secondary min-h-11 gap-2">
                                     {c.color && <span aria-hidden className="inline-block h-3 w-3 rounded-full" style={{ background: c.color }} />}
                                     {c.label}
-                                </Link>
+                                </ReviewEntry>
                             </li>
                         ))}
                     </ul>

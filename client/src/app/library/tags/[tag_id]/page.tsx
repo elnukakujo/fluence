@@ -16,7 +16,7 @@ export default async function TagDetailPage({ params }: { params: Promise<{ tag_
             <TagCard tag={tag} />
             <ReviewEntryLinks scope={{ scope: "tag", tag_id }} />
             <span className="flex flex-row gap-4 mt-4">
-                <NavButton path={`/tags/${tag_id}/update`}>
+                <NavButton path={`/library/tags/${tag_id}/update`}>
                     {t("editTagInformations")}
                 </NavButton>
                 <DeleteButton element_id={tag_id} />

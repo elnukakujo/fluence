@@ -3,5 +3,6 @@
   "suggested": "suggested",
   "recommendedHeading": "Your languages · recommended",
   "othersHeading": "Other languages",
-  "allHeading": "Languages"
+  "allHeading": "Languages",
+  "hint": "Changes the app's words only, not what you study."
 }

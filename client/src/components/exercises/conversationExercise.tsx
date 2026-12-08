@@ -4,8 +4,7 @@ import FeedbackNote from "./feedbackNote";
 import { useFinished, type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import Markdown from "@/components/ui/markdown";
 import Image from 'next/image';
 import Exercise from "@/interface/features/Exercise";
 import { evaluateSpeech } from "@/api/process";
@@ -76,10 +75,10 @@ function SpeechLine({
 }) {
     const clip = line.audioIndex === null ? undefined : audioFiles[line.audioIndex];      // a line may have no clip ("No audio"): it shows its text only
     const audioSrc = clip ? `${BASE_URL}${clip}` : null;
-    const baseStyle = isUser ? 'text-accent border-accent/40' : 'text-muted border-border';
+    const baseStyle = isUser ? 'text-accent-text border-accent/40' : 'text-muted border-border';
     const highlightStyle = isUser
-        ? 'text-accent border-accent'
-        : 'border-accent bg-accent-soft text-accent';
+        ? 'text-accent-text border-accent'
+        : 'border-accent bg-accent-soft text-accent-text';
 
     return (
         <fieldset className={`card flex flex-col space-x-2 w-fit transition-colors ${isPlaying ? highlightStyle : baseStyle}`}>
@@ -334,7 +333,7 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
             {textSupport.trim() !== "" && (
                 <section>
                     <h3>{t("support")}</h3>
-                    <Markdown remarkPlugins={[remarkGfm]}>{textSupport}</Markdown>
+                    <Markdown>{textSupport}</Markdown>
                 </section>
             )}
 

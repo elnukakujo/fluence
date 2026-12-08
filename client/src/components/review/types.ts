@@ -1,3 +1,4 @@
+import type { ScopeParams } from "@/api/review";
 import type { ReactNode } from "react";
 import type { ReviewCard } from "@/api/review";
 import type { Tier } from "@/utils/cardTier";
@@ -11,6 +12,10 @@ export type SessionOptions = {
     completeOnFinish?: boolean;
     /** Where the last card leads: back to the language (daily review, default) or back to the lesson (lesson study). */
     finishAction?: "language" | "lesson";
+    /** The queue's scope: every scope but `free` keeps its pending review on the server (RC-29). Without it the review resumes in this browser only. */
+    scope?: ScopeParams;
+    /** The pending review this queue was rebuilt from: its session, the answered cards and the swaps already made. */
+    resume?: { sessionId: string; done: string[]; swaps: number };
 };
 
 export type TypedState = { correct: boolean; diff?: number[] } | null;

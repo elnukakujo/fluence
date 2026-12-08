@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { LogOut, Settings, UserRound } from "lucide-react";
 import { logout } from "@/api/user";
+import ThemeToggle from "@/components/layout/themeToggle";
 
 export default function AccountMenu({ userId }: { userId: string }) {
 	const t = useTranslations("navBar");
@@ -37,11 +38,12 @@ export default function AccountMenu({ userId }: { userId: string }) {
 				<UserRound aria-hidden size={18} />
 			</button>
 			{open && (
-				<div role="menu" className="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
+				<div role="menu" className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-border bg-surface p-1.5 shadow-lg">
 					<Link role="menuitem" href={`/user/${userId}/update`} className={item} onClick={() => setOpen(false)}>
 						<Settings aria-hidden size={16} />
 						{t("settings")}
 					</Link>
+					<div role="none"><ThemeToggle labelled role="menuitem" className={`${item} text-left`} /></div>
 					<button
 						role="menuitem"
 						type="button"

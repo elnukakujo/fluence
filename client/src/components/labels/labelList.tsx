@@ -19,7 +19,7 @@ export default function LabelList({ kind, items, empty }: { kind: "tag" | "sourc
   const t = useTranslations("labels");
   const tEl = useTranslations("elements");
   const router = useRouter();
-  const base = kind === "tag" ? "/tags" : "/sources";
+  const base = kind === "tag" ? "/library/tags" : "/library/sources";
   if (items.length === 0) return <>{empty}</>;
   return (
     <SelectionScope canSelect className="flex flex-col gap-2"

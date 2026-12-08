@@ -138,7 +138,7 @@ export default function StudyGoalsCard({ userId }: { userId: string }) {
                         <ul className="lock-rows">
                             {KINDS.filter((k) => progress.types[k.kind].n + progress.types[k.kind].r > 0).map(({ kind, label, Icon }) => (
                                 <li key={kind} className="lock-row">
-                                    <span className="lock-row-name"><Icon size={16} className="text-accent" aria-hidden />{t(label)}</span>
+                                    <span className="lock-row-name"><Icon size={16} className="text-accent-text" aria-hidden />{t(label)}</span>
                                     <span className="pill"><b>{progress.types[kind].n}</b>{t("goalColNew").toLowerCase()}</span>
                                     <span className="pill"><b>{progress.types[kind].r}</b>{t("goalColReview").toLowerCase()}</span>
                                 </li>
@@ -166,7 +166,7 @@ export default function StudyGoalsCard({ userId }: { userId: string }) {
                         </div>
                         {pace && <PresetPicker isSelected={(p) => holds(p, draft.period)} period={draft.period} onPick={(p) => { setPace(p); fillFrom(p, draft.period); }} />}
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status">
-                            <span className={`inline-flex items-center gap-1.5 ${draft.auto ? "text-accent" : "text-muted"}`}>
+                            <span className={`inline-flex items-center gap-1.5 ${draft.auto ? "text-accent-text" : "text-muted"}`}>
                                 <Sparkles size={14} aria-hidden />{draft.auto ? t("goalAuto") : t("goalCustom")}
                             </span>
                             {draft.auto && <span className="text-muted">{t("goalAutoHint")}</span>}
