@@ -8,10 +8,12 @@ logger = logging.getLogger(__name__)
 
 from ...core.database import transactional
 from ...models.components import Word
+from ...models.containers import Lesson
 from ...models.data_collection import ProgressTracking
 from ..system_data import ScoreService
 from ..system_data.prefs_view import prefs_for
-from ..system_data.score import side_id
+from ..system_data.score import SIDES, side_id
+from .studied_types import studied_types
 from ...utils.element_kinds import kind_of
 from .study_constants import LEECH_CANDIDATES, LEECH_CONFUSABLE_RATIO, SPARE_EXERCISES  # noqa: F401  (SPARE_EXERCISES: tests patch it here)
 
@@ -51,6 +53,28 @@ class ReviewService:
             return [{**self._card_dict(card, cands.lesson_title_by_id, cands.bonus_ids), "section": sec, "spare": spare, "est_seconds": round(est(card), 1)}
                     for card, sec, spare in [*((c, s, False) for c, s in zip(queue, sections)), *((c, "ex", True) for c in spares)]]
         return queue
+
+    @transactional
+    def cards_for_ids(self, language_id: str, user_id: str, card_ids: list[str], queue_len: int, session: Optional[Session] = None) -> list[dict]:
+        """A frozen pile rebuilt as cards, in `card_ids` order (RC-29): `voc_x#front` is that word on its front, the entries from `queue_len` on are spares.
+        Ids that are gone, belong to another language, are of an unknown kind or of a type the course no longer studies are skipped (the ids come from the client)."""
+        from ...models.features import Vocabulary, Grammar, Calligraphy, Exercise
+        models = {"vocabulary": Vocabulary, "grammar": Grammar, "calligraphy": Calligraphy, "exercise": Exercise}
+        studied = studied_types(user_id, language_id, session=session)
+        out = []
+        for n, cid in enumerate(card_ids):
+            base, _, side = cid.partition("#")
+            kind = kind_of(base)
+            name = kind.name.lower() if kind else ""
+            model = models.get(name)
+            if not model or (name == "vocabulary") != bool(side) or (side and side not in SIDES) or name not in studied:
+                continue
+            card = session.get(model, base)
+            lesson = session.get(Lesson, card.lesson_id) if card else None
+            if not lesson or lesson.language_id != language_id:
+                continue
+            out.append({**self._card_dict((card, side) if side else card, {lesson.id: lesson.title}), "section": None, "spare": n >= queue_len, "est_seconds": 0})
+        return out
 
     @transactional
     def annotate_leeches(self, cards: list[dict], user_id: str, language_id: str, session: Optional[Session] = None) -> list[dict]:
