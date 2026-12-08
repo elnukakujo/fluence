@@ -57,7 +57,7 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 										href={href}
 										aria-current={active ? "page" : undefined}
 										className={`relative whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-medium transition-colors ${
-											active ? "text-accent" : "text-muted hover:bg-accent-soft hover:text-foreground"
+											active ? "text-accent-text" : "text-muted hover:bg-accent-soft hover:text-foreground"
 										}`}
 									>
 										{t(key)}
@@ -122,7 +122,7 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 								href={href}
 								aria-current={active ? "page" : undefined}
 								className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium transition-colors ${
-									active ? "text-accent" : "text-muted"
+									active ? "text-accent-text" : "text-muted"
 								}`}
 							>
 								<Icon aria-hidden size={20} />

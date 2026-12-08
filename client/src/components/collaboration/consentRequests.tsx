@@ -54,7 +54,7 @@ export default function ConsentRequests() {
         {requests.map((r) => (
           <li key={r.id} className="card flex items-center justify-between gap-3">
             <span className="flex items-start gap-3 text-sm">
-              <GitMerge size={18} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+              <GitMerge size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-text" />
               <span className="flex flex-col gap-0.5">
                 <span className="font-medium">{r.collaborator_name ?? r.collaborator_id} {t("wantsToMerge")}</span>
                 <span className="text-muted">

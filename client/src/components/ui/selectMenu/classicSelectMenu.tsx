@@ -176,7 +176,7 @@ export default function ClassicSelectMenu({
             {optionColor?.(opt) && <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: optionColor(opt) }} aria-hidden="true" />}
             {chipLabel?.(opt) ?? formatLabel(opt)}
             <button type="button" disabled={disabled} onClick={(e) => { e.stopPropagation(); onChange(selectedArray.filter((o) => o !== opt)); }}
-              className="chip-remove text-accent" aria-label={t("removeOption", { option: chipLabel?.(opt) ?? formatLabel(opt) })}>
+              className="chip-remove text-accent-text" aria-label={t("removeOption", { option: chipLabel?.(opt) ?? formatLabel(opt) })}>
               <FontAwesomeIcon icon={faTimes} className="text-[10px]" aria-hidden="true" />
             </button>
           </span>
@@ -247,7 +247,7 @@ export default function ClassicSelectMenu({
                       onClick={() => choose(option)}
                       className={`
                         flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors
-                        ${isSelected ? "text-accent font-medium" : "text-foreground"} ${i === active ? "bg-accent-soft" : ""}
+                        ${isSelected ? "text-accent-text font-medium" : "text-foreground"} ${i === active ? "bg-accent-soft" : ""}
                       `}
                     >
                       <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
@@ -267,7 +267,7 @@ export default function ClassicSelectMenu({
           {canCreate && (
             <button type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()}
               onClick={() => { setIsOpen(false); setSearchInput(""); onCreate!(typed); }}
-              className="flex w-full items-center gap-2 border-t border-border px-3 py-2 text-left text-sm text-accent hover:bg-accent-soft">
+              className="flex w-full items-center gap-2 border-t border-border px-3 py-2 text-left text-sm text-accent-text hover:bg-accent-soft">
               + {createLabel?.(typed) ?? t("createTyped", { typed })}
             </button>
           )}

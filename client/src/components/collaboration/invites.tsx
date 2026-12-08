@@ -84,7 +84,7 @@ export default function Invites() {
         {invites.map((inv) => (
           <li key={inv.id} className="card flex items-center justify-between gap-3">
             <span className="flex items-start gap-3 text-sm">
-              <Users size={18} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+              <Users size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-text" />
               <span className="flex flex-col gap-0.5">
                 <span className="font-medium">
                   {inv.master_name ?? inv.master_id} {inv.lesson_title ? `shared the lesson “${inv.lesson_title}” with you` : "invited you"}
@@ -143,7 +143,7 @@ export default function Invites() {
                   onClick={() => setMode(value)}
                   className={`flex items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
                     active ? "border-primary bg-accent-soft ring-2 ring-primary" : "border-border hover:bg-accent-soft"}`}>
-                  <Icon size={18} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+                  <Icon size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-text" />
                   <span>
                     <span className="block font-medium">{title}</span>
                     <span className="text-sm text-muted">{body}</span>
@@ -163,7 +163,7 @@ export default function Invites() {
             <fieldset className="flex flex-col gap-2">
               <legend className="flex w-full items-center justify-between text-sm font-medium">
                 <span>{t("lessonsToShare", { selected: selected.size, total: lessons.length })}</span>
-                <button type="button" className="text-xs text-accent underline"
+                <button type="button" className="text-xs text-accent-text underline"
                   onClick={() => setSelected(new Set(selected.size === lessons.length ? [] : lessons.map((l) => l.id)))}>
                   {selected.size === lessons.length ? t("selectNone") : t("selectAll")}
                 </button>

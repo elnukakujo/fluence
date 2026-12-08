@@ -121,7 +121,7 @@ export default function LocaleSwitcher({ currentUserId }: { currentUserId: strin
 										tabIndex={current || (!ordered.includes(locale as Locale) && l === ordered[0]) ? 0 : -1}
 										onClick={() => select(l)}
 										className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-none ${
-											current ? "font-semibold text-accent" : "text-foreground"
+											current ? "font-semibold text-accent-text" : "text-foreground"
 										}`}
 									>
 										<span className="flex-1 truncate">{NAMES[l]}</span>

@@ -58,11 +58,11 @@ export default function ReviewEntry({ languageId, href, children, className = "b
                 <Link href={resumeHref(languageId, entry.scope_key)} aria-label={t("resumeAria", { label, what: where, done: entry.done, total: entry.total })}
                     className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1.5 py-1 pl-3 pr-2 text-sm font-semibold text-foreground hover:bg-accent-soft focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent">
                     <span aria-hidden className="absolute inset-y-0 left-0 bg-accent-soft transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
-                    <Play size={16} aria-hidden className="relative shrink-0 text-accent" />
+                    <Play size={16} aria-hidden className="relative shrink-0 text-accent-text" />
                     {/* two short lines at 44 px: both may wrap rather than be cut (fr and zh differ in length) */}
                     <span className="relative flex min-w-0 flex-1 flex-col leading-tight">
                         <span>{label}</span>
-                        <span aria-hidden className="flex items-start gap-1 text-xs font-medium text-muted"><Icon size={13} aria-hidden className="mt-px shrink-0 text-accent" /><span className="min-w-0">{where}</span></span>
+                        <span aria-hidden className="flex items-start gap-1 text-xs font-medium text-muted"><Icon size={13} aria-hidden className="mt-px shrink-0 text-accent-text" /><span className="min-w-0">{where}</span></span>
                     </span>
                     <span aria-hidden className="relative shrink-0 whitespace-nowrap text-[0.8125rem] tabular-nums">{entry.done}/{entry.total}</span>
                 </Link>
@@ -72,7 +72,7 @@ export default function ReviewEntry({ languageId, href, children, className = "b
                 </button>
             </span>
             {failed && <span role="alert" className="text-xs text-danger">{t("startOverFailed")}</span>}
-            {withNote && <span className="flex items-start gap-1.5 text-[0.8125rem] leading-snug text-muted"><Info size={16} aria-hidden className="mt-px shrink-0 text-accent" />{t("startOverFirst")}</span>}
+            {withNote && <span className="flex items-start gap-1.5 text-[0.8125rem] leading-snug text-muted"><Info size={16} aria-hidden className="mt-px shrink-0 text-accent-text" />{t("startOverFirst")}</span>}
             {asking && <ConfirmDialog danger title={t("startOverTitle")} message={t("startOverMessage", { what: where, done: entry.done, total: entry.total })} confirmLabel={t("startOver")} onConfirm={startOver} onCancel={() => setAsking(false)} />}
         </span>
     );
