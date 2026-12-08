@@ -10,6 +10,7 @@ MENTION = re.compile(r"\b(Vocabulary|Grammar|Calligraphy)\b")
 MUST_FILTER = {
     "services/features/study_goal.py": "the week menu",
     "services/features/review_queue.py": "the custom review's type scope",
+    "services/features/review.py": "a pending review rebuilt as cards skips a disabled type (RC-29)",
     "services/data_collection/home_stats.py": "Type tab stats, headline, due counts",
     "services/containers/lesson.py": "lesson score aggregate",
     "services/data_collection/weekly_snapshot.py": "new snapshots follow the setting",
