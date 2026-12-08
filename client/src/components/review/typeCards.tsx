@@ -50,7 +50,7 @@ export default function TypeCards({ languageId, types, stats }: { languageId: st
                 })}
             </div>
             <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-1 flex items-center gap-2 border-t border-border bg-surface px-1 py-3 md:bottom-0">
-                <ReviewEntry key={current} languageId={languageId} scope={{ scope: "type", type: current }} href={href} className="btn btn-primary min-h-11 justify-center" groupClassName="flex-1 sm:flex-none">
+                <ReviewEntry key={current} languageId={languageId} href={href} className="btn btn-primary min-h-11 justify-center" groupClassName="flex-1 sm:flex-none">
                     {t("typeStart", { type: t(`typeLabel.${current}`) })}{cards !== undefined && ` · ${t("typeCount", { total: cards })}`}{cur && cards !== cur.total && ` · ${t("typeWords", { total: cur.total })}`}
                 </ReviewEntry>
             </div>

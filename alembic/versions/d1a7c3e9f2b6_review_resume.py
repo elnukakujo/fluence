@@ -1,4 +1,4 @@
-"""table `review_resume`: the pending review of a learner per language and scope, so any device resumes it (RC-29)
+"""table `review_resume`: the one pending review of a learner per language, so any device resumes it (RC-29)
 
 Additive and idempotent (a table already present is skipped). Rows go with their language and their user.
 
@@ -33,7 +33,7 @@ def upgrade() -> None:
         sa.Column("done", sa.JSON(), nullable=False),
         sa.Column("day", sa.Date(), nullable=False),
         sa.Column("updated_at", sa.DateTime(), nullable=False, server_default=sa.func.now()),
-        sa.UniqueConstraint("user_id", "language_id", "scope_key", name="uq_review_resume_scope"),
+        sa.UniqueConstraint("user_id", "language_id", name="uq_review_resume_language"),
     )
     op.create_index("ix_review_resume_id", "review_resume", ["id"])
 

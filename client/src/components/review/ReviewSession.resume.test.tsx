@@ -59,12 +59,6 @@ describe("review resume on the server", () => {
         expect(sync.syncResume).toHaveBeenLastCalledWith("lang1", expect.objectContaining({ swaps: 2, session_id: "st" }));
     });
 
-    it("removes the old browser-only entry of a scope that now lives on the server", () => {
-        localStorage.setItem("review-resume:/", JSON.stringify({ ids: [], done: [], sessionId: "old", day: "2026-12-08" }));
-        render(<ReviewSession items={[g("g1")]} options={opts} />);
-        expect(localStorage.getItem("review-resume:/")).toBeNull();
-    });
-
     it("a custom review (free) is saved like any other scope, its ids frozen as the pile", async () => {
         render(<ReviewSession items={[g("g1"), g("g2")]} options={{ languageId: "lang1", scope: { scope: "free", ids: ["g1"] } }} />);
         await userEvent.click(screen.getByRole("button", { name: /g1/ }));

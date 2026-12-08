@@ -5,14 +5,14 @@ from ...core.database import Base
 
 
 class ReviewResume(Base):
-    """The pending review of one learner, language and scope (RC-29): the live pile of card ids, the answered ones, the session id."""
+    """The one pending review of a learner in a language, whatever its scope (RC-29): the live pile of card ids, the answered ones, the session id."""
     __tablename__ = 'review_resume'
-    __table_args__ = (UniqueConstraint('user_id', 'language_id', 'scope_key', name='uq_review_resume_scope'),)
+    __table_args__ = (UniqueConstraint('user_id', 'language_id', name='uq_review_resume_language'),)
 
     id = Column(String, primary_key=True, index=True)
     user_id = Column(String, ForeignKey('user.id', ondelete='CASCADE'), nullable=False)
     language_id = Column(String, ForeignKey('language.id', ondelete='CASCADE'), nullable=False)
-    scope_key = Column(String, nullable=False)                        # daily, lesson:<id>, tag:<id>, source:<id>, type:<type>
+    scope_key = Column(String, nullable=False)                        # daily, free, lesson:<id>, tag:<id>, source:<id>, type:<type>: what is pending, not part of the key
     session_id = Column(String, nullable=False)
     card_ids = Column(JSON, nullable=False)                           # the pile in order: queue slots, then spares; a swap edits it in place
     queue_len = Column(Integer, nullable=False)                       # leading entries of card_ids that are queue slots

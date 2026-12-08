@@ -42,7 +42,7 @@ export default function LanguageOverviewCard({ language, summary }: { language: 
             {summary ? <LanguageSummaryCard language={summary} /> : <ScoreDisplay score={language.score} />}
             {summary && (
                 <div className="flex flex-wrap items-center gap-2">
-                    <ReviewEntry languageId={language.id!} scope={{ scope: "daily" }} href={`/languages/${language.id}/review`} className="btn btn-primary min-h-11 justify-center" groupClassName="above-link flex-1">
+                    <ReviewEntry languageId={language.id!} href={`/languages/${language.id}/review`} className="btn btn-primary min-h-11 justify-center" groupClassName="above-link flex-1">
                         {tHome("reviewNow", { count: summary.due })}
                     </ReviewEntry>
                 </div>

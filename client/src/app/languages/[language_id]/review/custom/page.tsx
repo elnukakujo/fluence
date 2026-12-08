@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { redirectIfOtherPending } from "@/api/review";
 import { getSettingsGroup } from "@/api/settings";
 import { getAllUserSources } from "@/api/source";
 import { getAllUserTags } from "@/api/tag";
@@ -14,6 +15,7 @@ const TYPES = ["vocabulary", "grammar", "calligraphy", "exercise"] as const;
 export default async function CustomReviewPage({ params }: { params: Promise<{ language_id: string }> }) {
     const t = await getTranslations("languages");
     const { language_id } = await params;
+    await redirectIfOtherPending(language_id);       // one review per language: the page that defines a custom review is closed while one is pending
     const userId = await getCurrentUserId();
     const [settings, sources, tags, stats] = await Promise.all([
         getSettingsGroup("review", language_id).catch(() => null),

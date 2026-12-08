@@ -6,7 +6,7 @@ import pytest
 
 from lapp.models.containers import Language
 from lapp.models.system_data import User, UserPreferences
-from lapp.services.data_collection.review_resume import ReviewResumeService, merge_piles
+from lapp.services.data_collection.review_resume import ReviewResumeService, ScopeConflict, merge_piles
 
 U, L = "user_U1", "lang_L1"
 PILE = ["a", "b", "c", "d", "s1", "s2"]          # four slots, two spares
@@ -28,7 +28,7 @@ def put(sid="s", ids=PILE, q=4, swaps=0, done=(), now=NOON, scope="daily"):
 def test_first_write_inserts_and_the_list_counts_slots(db):
     seed(db)
     put(done=["a", "b"])
-    assert ReviewResumeService().pending(U, L, now=NOON) == [{"scope_key": "daily", "session_id": "s", "done": 2, "total": 4}]
+    assert ReviewResumeService().pending(U, L, now=NOON) == [{"scope_key": "daily", "session_id": "s", "done": 2, "total": 4, "name": None}]
     assert ReviewResumeService().get(U, L, "daily", now=NOON)["card_ids"] == PILE
 
 
@@ -53,6 +53,38 @@ def test_another_session_replaces_the_row(db):
     put(sid="new", ids=["x", "y"], q=2, swaps=0, done=["x"])
     row = ReviewResumeService().get(U, L, "daily", now=NOON)
     assert (row["session_id"], row["card_ids"], row["queue_len"], row["done"]) == ("new", ["x", "y"], 2, ["x"])
+
+
+def test_one_pending_review_per_language_another_scope_replaces_a_different_session(db):
+    seed(db)
+    put(sid="old", scope="daily", done=["a"])
+    put(sid="new", scope="lesson:les_1", ids=["x", "y"], q=2)
+    svc = ReviewResumeService()
+    assert svc.pending(U, L, now=NOON) == [{"scope_key": "lesson:les_1", "session_id": "new", "done": 0, "total": 2, "name": None}]
+    assert svc.get(U, L, "daily", now=NOON) is None                      # a scope that is not the pending one reads as nothing
+    assert svc.get(U, L, "lesson:les_1", now=NOON)["session_id"] == "new"
+    assert svc.get(U, L, None, now=NOON)["session_id"] == "new"
+
+
+def test_the_same_session_under_another_scope_is_refused_and_leaves_the_row(db):
+    seed(db)
+    put(sid="s", scope="daily", done=["a"])
+    with pytest.raises(ScopeConflict):
+        put(sid="s", scope="tag:tag_1", done=["b"])
+    assert ReviewResumeService().get(U, L, "daily", now=NOON)["done"] == ["a"]
+
+
+def test_a_custom_review_never_replaces_another_pending_scope(db):
+    seed(db)
+    put(sid="old", scope="daily", done=["a"])
+    with pytest.raises(ScopeConflict):
+        put(sid="new", scope="free", ids=["x"], q=1)
+    assert ReviewResumeService().get(U, L, "daily", now=NOON)["session_id"] == "old"
+    assert ReviewResumeService().clear(U, L)                             # after a restart it starts
+    put(sid="new", scope="free", ids=["x"], q=1, done=["x"])
+    assert ReviewResumeService().get(U, L, "free", now=NOON)["session_id"] == "new"
+    put(sid="again", scope="free", ids=["y"], q=1)                       # a second custom review replaces the first
+    assert ReviewResumeService().get(U, L, "free", now=NOON)["card_ids"] == ["y"]
 
 
 def test_a_swap_is_kept(db):
@@ -136,3 +168,20 @@ def test_clear_of_a_missing_row_is_a_no_op_and_clear_removes(db):
     svc = ReviewResumeService()
     assert svc.clear(U, L, "daily") is False
     put(); assert svc.clear(U, L, "daily") is True and svc.get(U, L, "daily", now=NOON) is None
+    put(); assert svc.clear(U, L, "lesson:les_1") is False and svc.get(U, L, "daily", now=NOON) is not None     # another scope is not touched
+    assert svc.clear(U, L) is True and svc.pending(U, L, now=NOON) == []                                      # no scope: the language's row
+
+
+def test_the_pending_entry_names_a_lesson_tag_or_source_of_the_learner_only(db):
+    from lapp.models.containers import Lesson
+    from lapp.models.system_data import Source, Tag
+    seed(db)
+    with db.session_scope() as s:
+        db.insert(User(id="user_U2", username="b", email="b@x.com"), session=s, commit=False)
+        s.flush()
+        s.add_all([Lesson(id="les_1", language_id=L, user_id=U, title="Greetings"), Tag(id="tag_1", user_id=U, name="food"), Tag(id="tag_2", user_id="user_U2", name="secret"),
+                   Source(id="src_1", user_id=U, title="HSK textbook", source_type="textbook")])
+    svc = ReviewResumeService()
+    for scope, name in [("lesson:les_1", "Greetings"), ("tag:tag_1", "food"), ("source:src_1", "HSK textbook"), ("tag:tag_2", None), ("tag:tag_gone", None), ("type:vocabulary", None)]:
+        put(sid=scope, scope=scope)
+        assert svc.pending(U, L, now=NOON)[0]["name"] == name, scope

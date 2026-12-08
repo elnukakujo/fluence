@@ -7,7 +7,7 @@ from ...services.features.review_queue import Scope
 from ...services.system_data import ScoreService
 from ...services.data_collection import StudyActivity
 from ...services.data_collection.session_stats import SessionStats
-from ...services.data_collection.review_resume import ReviewResumeService
+from ...services.data_collection.review_resume import ReviewResumeService, ScopeConflict
 from ...services.data_collection.weekly_snapshot import WeeklySnapshotService
 from ...services.system_data.prefs_view import prefs_for, remember_timezone
 from ...core.auth import login_required, require_owns, require_write, current_user_id
@@ -183,7 +183,7 @@ def list_resume(language_id: str):
         - {name: language_id, in: path, type: string, required: true}
         - {name: scope, in: query, type: string, description: "daily, free, lesson:<id>, tag:<id>, source:<id> or type:<type>; omitted = every pending scope"}
     responses:
-        200: {description: "[{scope_key, session_id, done, total}], or {session_id, card_ids, queue_len, swaps, done} / null for one scope"}
+        200: {description: "at most one [{scope_key, session_id, done, total, name}], or {session_id, card_ids, queue_len, swaps, done} / null for one scope"}
         400: {description: unknown scope key}
     """
     require_write(language_id)
@@ -224,7 +224,7 @@ def resume_queue(language_id: str):
 @bp.route('/<language_id>/resume', methods=['PUT'])
 @login_required
 def put_resume(language_id: str):
-    """Save the pending review of one scope: same session, `done` unions and a swapped pile is merged; another session replaces it.
+    """Save the pending review (one per language): same session, `done` unions and a swapped pile is merged; another session replaces it, except a custom review (`free`), which never replaces another scope.
 
     ---
     tags:
@@ -246,6 +246,7 @@ def put_resume(language_id: str):
     responses:
         200: {description: "the stored row after the merge"}
         400: {description: malformed body (scope key, session id, id lists or counts)}
+        409: {description: "review_pending: another scope is pending and this write would replace it (same session id, or a custom review): start over first"}
     """
     require_write(language_id)
     b = request.get_json(silent=True) or {}
@@ -253,27 +254,30 @@ def put_resume(language_id: str):
     if not (isinstance(key, str) and SCOPE_KEY.fullmatch(key) and isinstance(sid, str) and SESSION_ID.fullmatch(sid)
             and _id_list(ids) and _id_list(done) and _int(b.get('queue_len'), len(ids or [])) and _int(b.get('swaps'), 100000)):
         return jsonify({'error': 'invalid resume body'}), 400
-    return jsonify(ReviewResumeService().put(current_user_id(), language_id, key, sid, ids, b['queue_len'], b['swaps'], done))
+    try:
+        return jsonify(ReviewResumeService().put(current_user_id(), language_id, key, sid, ids, b['queue_len'], b['swaps'], done))
+    except ScopeConflict as e:
+        return jsonify({'error': 'review_pending', 'scope_key': str(e)}), 409
 
 
 @bp.route('/<language_id>/resume', methods=['DELETE'])
 @login_required
 def delete_resume(language_id: str):
-    """Drop the pending review of one scope (the queue was finished, or the learner started over). A missing row is not an error.
+    """Drop the pending review (the queue was finished, or the learner started over). Without `scope` the language's one pending review goes; with it, only that scope's. A missing row is not an error.
 
     ---
     tags:
         - Review
     parameters:
         - {name: language_id, in: path, type: string, required: true}
-        - {name: scope, in: query, type: string, required: true}
+        - {name: scope, in: query, type: string, description: "only drop the review when it is of this scope"}
     responses:
         200: {description: "{ok: true}"}
         400: {description: unknown scope key}
     """
     require_write(language_id)
-    key = _scope_arg()
-    if not key:
+    key = _scope_arg() if 'scope' in request.args else None
+    if 'scope' in request.args and not key:
         return jsonify({'error': 'unknown scope'}), 400
     ReviewResumeService().clear(current_user_id(), language_id, key)
     return jsonify({'ok': True})

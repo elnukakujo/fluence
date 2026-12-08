@@ -16,7 +16,7 @@ export default async function ReviewEntryLinks({ scope }: { scope: ScopeParams }
             <h2 className="font-serif text-lg text-ink">{t("reviewThis")}</h2>
             <ul className="flex list-none flex-wrap gap-3 pl-0">
                 {languages.map((l) => (
-                    <li key={l.id} className="flex max-w-full"><ReviewEntry languageId={l.id!} scope={scope} href={queueHref(l.id!, scope)} className="btn btn-secondary" resumeLabel={t("resumeIn", { name: l.name })}>{t("reviewIn", { name: l.name })}</ReviewEntry></li>
+                    <li key={l.id} className="flex max-w-full"><ReviewEntry languageId={l.id!} href={queueHref(l.id!, scope)} className="btn btn-secondary" context={languages.length > 1 ? l.name : undefined}>{t("reviewIn", { name: l.name })}</ReviewEntry></li>
                 ))}
             </ul>
         </section>

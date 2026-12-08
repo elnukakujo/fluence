@@ -44,3 +44,13 @@ def test_deleting_the_user_removes_the_row(db):
         s.execute(User.__table__.delete().where(User.id == "user_U2"))
     with db.session_scope() as s:
         assert [r.id for r in s.query(ReviewResume)] == ["rres_R1"]
+
+
+def test_only_one_row_per_learner_and_language(db):
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+    _seed(db)
+    with pytest.raises(IntegrityError):
+        with db.session_scope() as s:           # (db.insert would swallow the violation)
+            s.add(ReviewResume(id="rres_R7", user_id="user_U1", language_id="lang_L1", scope_key="tag:tag_1", session_id="s2", card_ids=[], queue_len=0, done=[], day=date(2026, 12, 8)))
+            s.flush()

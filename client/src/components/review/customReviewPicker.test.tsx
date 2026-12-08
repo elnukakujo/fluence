@@ -1,19 +1,20 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const listResume = vi.hoisted(() => vi.fn());
-vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ redirect: vi.fn(), useRouter: () => ({ replace }) }));
 vi.mock("@/api/review", async (orig) => ({ ...(await orig<typeof import("@/api/review")>()), listResume }));
 
 import CustomReviewPicker from "./customReviewPicker";
 import ByTypeRedirect from "@/app/languages/[language_id]/review/by-type/page";
 import { redirect } from "next/navigation";
-import { forgetPending } from "./reviewEntry";
+import { forgetPending } from "@/lib/review/pending";
 
-beforeEach(() => { forgetPending(); listResume.mockResolvedValue([]); });
+beforeEach(() => { vi.clearAllMocks(); forgetPending(); listResume.mockResolvedValue([]); });
 
 const sources = [{ id: "src_1", label: "Genki" }];
 const tags = [{ id: "tag_1", label: "travel", color: "#ff0000" }];
@@ -43,20 +44,19 @@ describe("custom review picker", () => {
     expect(screen.getByRole("link", { name: /Review Vocabulary · 110 cards · 55 words/ })).toBeInTheDocument();
   });
 
-  it("an interrupted review of the chosen type replaces the start bar's link with 'Resume review' and the attached arrow", async () => {
-    listResume.mockResolvedValue([{ scope_key: "type:vocabulary", session_id: "s", done: 3, total: 4 }]);
+  it("while a review is pending the page is closed: it goes back to the language page, whatever the pending scope", async () => {
+    listResume.mockResolvedValue([{ scope_key: "type:vocabulary", session_id: "s", done: 3, total: 4, name: null }]);
     picker({ stats: STATS });
-    const resume = await screen.findByRole("link", { name: "Resume review, 3 of 4 answered" });
-    expect(resume).toHaveAttribute("href", "/languages/lang_1/review/queue?scope=type&type=vocabulary");
-    expect(screen.queryByRole("link", { name: /Review Vocabulary/ })).toBeNull();
-    expect(screen.getByRole("button", { name: /^Start over/ })).toBeInTheDocument();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/languages/lang_1"));
   });
 
-  it("a pending custom review (free) shows a 'Resume custom review' button above the tabs, and nothing when none is pending", async () => {
-    listResume.mockResolvedValue([{ scope_key: "free", session_id: "s", done: 1, total: 9 }]);
+  it("with nothing pending (or a failing list) it stays", async () => {
     picker({ stats: STATS });
-    const resume = await screen.findByRole("link", { name: "Resume custom review, 1 of 9 answered" });
-    expect(resume).toHaveAttribute("href", "/languages/lang_1/review/queue?scope=free&resume=1");
+    await waitFor(() => expect(listResume).toHaveBeenCalled());
+    listResume.mockRejectedValue(new Error("x")); forgetPending();
+    picker({ stats: STATS });
+    await waitFor(() => expect(listResume).toHaveBeenCalledTimes(2));
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("choosing another type moves the start bar to it", async () => {

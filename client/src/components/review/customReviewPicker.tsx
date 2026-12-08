@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { pendingOf } from "@/lib/review/pending";
 import { queueHref } from "@/api/review";
 import EmptyState from "@/components/ui/emptyState";
 import TypeCards from "./typeCards";
@@ -18,7 +20,10 @@ export default function CustomReviewPicker({ languageId, types, sources, tags, s
     languageId: string; types: string[]; sources: Choice[]; tags: Choice[]; stats?: TypeStats | null;
 }) {
     const t = useTranslations("languages");
+    const router = useRouter();
     const [active, setActive] = useState<Tab>("type");
+    // One review per language: this page defines a review, so it is closed while one is pending (the server page redirects too; this catches a page restored by Back).
+    useEffect(() => { pendingOf(languageId).then((e) => { if (e) router.replace(`/languages/${languageId}`); }); }, [languageId, router]);
     const refs = useRef<Record<Tab, HTMLButtonElement | null>>({ type: null, source: null, tag: null });
 
     const move = (e: React.KeyboardEvent, from: Tab) => {      // WAI-ARIA tabs: arrows wrap, Home/End jump, focus follows selection
@@ -40,7 +45,6 @@ export default function CustomReviewPicker({ languageId, types, sources, tags, s
 
     return (
         <section className="flex flex-col gap-4">
-            <ReviewEntry hideIdle languageId={languageId} scope={{ scope: "free", ids: [] }} href={queueHref(languageId, { scope: "free", ids: [] })} resumeLabel={t("resumeCustom")} groupClassName="self-start" />
             <div role="tablist" aria-label={t("customTabsLabel")} className="flex flex-wrap gap-x-5 border-b border-gray-300 dark:border-gray-700">
                 {TABS.map((tab) => (
                     <button key={tab} ref={(el) => { refs.current[tab] = el; }} type="button" role="tab" id={`custom-tab-${tab}`}
@@ -61,7 +65,7 @@ export default function CustomReviewPicker({ languageId, types, sources, tags, s
                     <ul className="flex list-none flex-wrap gap-3 pl-0">
                         {list.map((c) => (
                             <li key={c.id} className="flex max-w-full">
-                                <ReviewEntry languageId={languageId} scope={active === "source" ? { scope: "source", source_id: c.id } : { scope: "tag", tag_id: c.id }} href={hrefOf(active, c.id)} className="btn btn-secondary min-h-11 gap-2" resumeLabel={t("resumeIn", { name: c.label })}>
+                                <ReviewEntry languageId={languageId} href={hrefOf(active, c.id)} className="btn btn-secondary min-h-11 gap-2">
                                     {c.color && <span aria-hidden className="inline-block h-3 w-3 rounded-full" style={{ background: c.color }} />}
                                     {c.label}
                                 </ReviewEntry>

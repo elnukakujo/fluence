@@ -22,7 +22,6 @@ import { pickReplacement } from "@/utils/replaceCard";
 import { suggestedGrade } from "@/utils/cardHints";
 import { isExercise, rendererFor } from "./renderers";
 import { preloadAhead } from "@/lib/review/lookAhead";
-import { clearResume, loadResume, saveResume } from "@/lib/review/resume";
 import { dropResume, syncResume } from "@/lib/review/resumeSync";
 import { scopeKeyOf } from "@/api/review";
 import type { RendererCtx, SessionItem, SessionOptions, ShellState, TypedState } from "./types";
@@ -83,15 +82,6 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const [swaps, setSwaps] = useState(options?.resume?.swaps ?? 0);   // spare swaps made so far in this session, across devices
     const [sessionId, setSessionId] = useState(() => options?.resume?.sessionId ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);   // not crypto.randomUUID: it needs https
     useEffect(() => { setReviewSession(sessionId); return () => setReviewSession(undefined); }, [sessionId]);
-    const resumeKey = typeof window !== "undefined" && languageId && !serverKey ? window.location.pathname + window.location.search : null;   // language and scope are both in the URL
-    useEffect(() => {      // an interrupted review picks up: the cards already answered stay done, and the totals keep one session
-        const saved = resumeKey ? loadResume(resumeKey) : null;
-        if (!saved) return;
-        const here = new Set(queue.map(keyOf));
-        const kept = saved.done.filter((id) => here.has(id));
-        if (kept.length) { setDone(kept); setSessionId(saved.sessionId); }
-    }, []);       // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
-    useEffect(() => { if (serverKey) clearResume(window.location.pathname + window.location.search); }, []);      // eslint-disable-line react-hooks/exhaustive-deps -- the old browser-only entry of a scope that now lives on the server
     const finishedRef = useRef(false);
     const finish = () => {          // the queue's last card was answered: the day counts for the streak, once
         if (finishedRef.current || !languageId || options?.completeOnFinish === false) return;
@@ -109,14 +99,9 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const [resultsOpen, setResultsOpen] = useState(false);              // the last card keeps its feedback until the learner moves on: then the result stands alone
     const showResults = ended && (resultsOpen || !slot);
     useEffect(() => {
-        if (serverKey && languageId) {          // fire and forget: a failed save never reaches the learner
-            if (ended) dropResume(languageId, serverKey);
-            else if (done.length || swaps) syncResume(languageId, { scope_key: serverKey, session_id: sessionId, ...pileOf(cards.map(keyOf), queue.length, replaced, done) , swaps });
-            return;
-        }
-        if (!resumeKey) return;
-        if (ended) clearResume(resumeKey);
-        else if (done.length) saveResume(resumeKey, { ids: queue.map(keyOf), done, sessionId });
+        if (!serverKey || !languageId) return;      // no scope (the lesson flashcards) = nothing pending: one pending review per language, and it is the server's
+        if (ended) dropResume(languageId, serverKey);          // fire and forget: a failed save never reaches the learner
+        else if (done.length || swaps) syncResume(languageId, { scope_key: serverKey, session_id: sessionId, ...pileOf(cards.map(keyOf), queue.length, replaced, done) , swaps });
     }, [done, ended, swaps]);       // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { if (ended && typeof window.scrollTo === "function") window.scrollTo({ top: 0 }); }, [ended]);
     useEffect(() => { if (last && cardDone) finish(); });

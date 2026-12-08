@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { apiFetch } from "../apiFetch";
 import type Vocabulary from "@/interface/features/Vocabulary";
 import type Grammar from "@/interface/features/Grammar";
@@ -75,13 +76,14 @@ export function scopeKeyOf(p: ScopeParams): string | null {
   }
 }
 
-export type ResumeEntry = { scope_key: string; session_id: string; done: number; total: number };
+/** The language's one pending review (RC-29): `name` is the lesson, tag or source it is about (null for the others, or when it is gone). */
+export type ResumeEntry = { scope_key: string; session_id: string; done: number; total: number; name: string | null };
 export type ResumedQueue = { session_id: string; done: string[]; swaps: number; items: ReviewCard[] };
 export type ResumeSave = { scope_key: string; session_id: string; card_ids: string[]; queue_len: number; swaps: number; done: string[] };
 
 const resumeUrl = (languageId: string) => `/api/review/${languageId}/resume`;
 
-/** Every pending review of the language, for the entry points ("Resume 3 / 12"). */
+/** The pending review of the language: a list of at most one entry, for the entry points ("Resume review · 3/12"). */
 export async function listResume(languageId: string): Promise<ResumeEntry[]> {
   return apiFetch(resumeUrl(languageId), { cache: "no-store", errorMessage: "Failed to list the pending reviews" });
 }
@@ -95,13 +97,30 @@ export async function putResume(languageId: string, body: ResumeSave): Promise<v
   await apiFetch(resumeUrl(languageId), { method: "PUT", body, errorMessage: "Failed to save the pending review" });
 }
 
-export async function deleteResume(languageId: string, scopeKey: string): Promise<void> {
-  await apiFetch(`${resumeUrl(languageId)}?scope=${encodeURIComponent(scopeKey)}`, { method: "DELETE", errorMessage: "Failed to drop the pending review" });
+/** `scopeKey`: only drop the review when it still is that one (another may have been started meanwhile). */
+export async function deleteResume(languageId: string, scopeKey?: string): Promise<void> {
+  await apiFetch(`${resumeUrl(languageId)}${scopeKey ? `?scope=${encodeURIComponent(scopeKey)}` : ""}`, { method: "DELETE", errorMessage: "Failed to drop the pending review" });
+}
+
+/** Where "Resume" of a pending review goes: its queue page, which serves the stored pile. */
+export function resumeHref(languageId: string, key: string): string {
+  const [kind, id = ""] = key.split(":");
+  const scope: ScopeParams | null = kind === "lesson" ? { scope: "lesson", lesson_id: id } : kind === "tag" ? { scope: "tag", tag_id: id } : kind === "source" ? { scope: "source", source_id: id }
+    : kind === "type" ? { scope: "type", type: id } : kind === "free" ? { scope: "free", ids: [] } : null;
+  return scope ? queueHref(languageId, scope) : `/languages/${languageId}/review`;
+}
+
+/** Server pages: one review per language, so a page that starts a review while another one is pending goes back to the language page, where the Resume button is.
+ *  `ownKey`: the scope this page serves, which may be the pending one (that is a resume). A failing lookup never blocks a review. */
+export async function redirectIfOtherPending(languageId: string, ownKey?: string | null): Promise<void> {
+  const [entry] = await listResume(languageId).catch(() => []);
+  if (entry && entry.scope_key !== ownKey) redirect(`/languages/${languageId}`);
 }
 
 /** What a queue page mounts: the pending review of the scope when there is one (its pile, session and answered cards), else the queue as built now. */
 export async function getQueueOrResume(languageId: string, params: ScopeParams): Promise<{ items: ReviewCard[]; resume?: { sessionId: string; done: string[]; swaps: number } }> {
   const key = scopeKeyOf(params);
+  await redirectIfOtherPending(languageId, key);
   const pending = key ? await getResumeQueue(languageId, key).catch(() => null) : null;      // a failing lookup never blocks a review
   const slots = pending?.items.filter((c) => !c.spare) ?? [];
   // A custom review with ids in the URL is resumed only while those ids hold its cards (a reload); other ids start a new session that replaces the pending one.

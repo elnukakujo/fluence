@@ -2,7 +2,7 @@
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ getQueueOrResume: vi.fn(), getLessonCards: vi.fn() }));
+const api = vi.hoisted(() => ({ getQueueOrResume: vi.fn(), getLessonCards: vi.fn(), redirectIfOtherPending: vi.fn() }));
 const shell = vi.hoisted(() => vi.fn<(p: unknown) => null>(() => null));
 vi.mock("@/api/review", async (orig) => ({ ...(await orig<typeof import("@/api/review")>()), ...api }));
 vi.mock("@/components/review/ReviewSession", () => ({ default: shell }));
@@ -19,6 +19,15 @@ const items = [{ id: "voc_1" }];
 const lastProps = () => shell.mock.calls.at(-1)![0] as { items: unknown; options: Record<string, unknown> };
 
 beforeEach(() => { vi.clearAllMocks(); api.getQueueOrResume.mockResolvedValue({ items }); api.getLessonCards.mockResolvedValue(items); });
+
+describe("one pending review per language", () => {
+  it.each([["voc", VocPage], ["gram", GramPage], ["call", CallPage]])("the lesson %s flashcards ask for the redirect before they load a card", async (_k, Page) => {
+    api.redirectIfOtherPending.mockRejectedValueOnce(new Error("REDIRECT"));
+    await expect(Page({ params: Promise.resolve({ language_id: "l1", lesson_id: "ls1" }) })).rejects.toThrow("REDIRECT");
+    expect(api.redirectIfOtherPending).toHaveBeenCalledWith("l1");
+    expect(api.getLessonCards).not.toHaveBeenCalled();
+  });
+});
 
 describe("every entry point mounts the one shell with only {items, options}", () => {
   const cases: [string, () => Promise<React.ReactElement>][] = [
