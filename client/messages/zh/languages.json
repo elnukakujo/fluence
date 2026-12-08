@@ -96,6 +96,9 @@
   "typeFading": "正在遗忘",
   "typeSeen": "已见 {seen} / {total}",
   "typeResume": "继续 {done} / {total}",
+  "startOver": "重新开始",
+  "startOverTitle": "要重新开始这次复习吗？",
+  "startOverMessage": "这会清除你在所有设备上的这次复习进度。",
   "typeWords": "{total} 个词",
   "typeCount": "{total} 张卡片",
   "typeStart": "复习{type}"

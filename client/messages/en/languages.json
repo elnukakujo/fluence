@@ -96,6 +96,9 @@
   "typeFading": "fading",
   "typeSeen": "{seen} of {total} seen",
   "typeResume": "Resume {done} / {total}",
+  "startOver": "Start over",
+  "startOverTitle": "Start this review over?",
+  "startOverMessage": "This discards your progress on this review on all your devices.",
   "typeWords": "{total, plural, one {# word} other {# words}}",
   "typeCount": "{total, plural, one {# card} other {# cards}}",
   "typeStart": "Review {type}"

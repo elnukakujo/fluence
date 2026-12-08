@@ -1,3 +1,4 @@
+import ResumeReset from "@/components/review/resumeReset";
 import VocabularyList from "@/components/elements/vocabularyList";
 import GrammarList from "@/components/elements/grammarList";
 import CalligraphyList from "@/components/elements/calligraphyList";
@@ -52,6 +53,7 @@ export default async function Lesson({ params }: { params: Promise<{ language_id
                     <NavButton path={queueHref(language_id, { scope: "lesson", lesson_id })} className="btn btn-primary min-h-11">
                         <p>{t("reviewLesson")}</p>
                     </NavButton>
+                    <ResumeReset languageId={language_id} scope={{ scope: "lesson", lesson_id }} />
                     <NavButton path={`/languages/${language_id}`}>
                         <p>{t("backToLanguage")}</p>
                     </NavButton>

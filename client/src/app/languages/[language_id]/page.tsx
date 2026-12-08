@@ -1,3 +1,4 @@
+import ResumeReset from "@/components/review/resumeReset";
 import NavButton from "@/components/layout/navButton";
 import DeleteButton from "@/components/ui/buttons/deleteButton";
 import CollaborateButton from "@/components/collaboration/collaborateButton";
@@ -44,6 +45,7 @@ export default async function Language({ params }: { params: Promise<{ language_
                     <NavButton path={`${base}/review`} className="btn btn-primary min-h-11">
                         <p>{summary ? tHome("reviewNow", { count: summary.due }) : t("dailyReview")}</p>
                     </NavButton>
+                    <ResumeReset languageId={language_id} scope={{ scope: "daily" }} />
                     <NavButton path={`${base}/review/custom`}>
                         <p>{t("reviewCustom")}</p>
                     </NavButton>

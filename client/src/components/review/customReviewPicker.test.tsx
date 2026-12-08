@@ -2,13 +2,18 @@
 import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const listResume = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("@/api/review", async (orig) => ({ ...(await orig<typeof import("@/api/review")>()), listResume }));
 
 import CustomReviewPicker from "./customReviewPicker";
 import ByTypeRedirect from "@/app/languages/[language_id]/review/by-type/page";
 import { redirect } from "next/navigation";
+import { forgetPending } from "./resumeReset";
+
+beforeEach(() => { forgetPending(); listResume.mockResolvedValue([]); });
 
 const sources = [{ id: "src_1", label: "Genki" }];
 const tags = [{ id: "tag_1", label: "travel", color: "#ff0000" }];
@@ -38,11 +43,12 @@ describe("custom review picker", () => {
     expect(screen.getByRole("link", { name: /Review Vocabulary · 110 cards · 55 words/ })).toBeInTheDocument();
   });
 
-  it("tells where an interrupted review of the chosen type stands", () => {
-    localStorage.setItem("review-resume:/languages/lang_1/review/queue?scope=type&type=vocabulary", JSON.stringify({ ids: ["a", "b", "c", "d"], done: ["a", "b", "c"], sessionId: "s", day: new Date().toLocaleDateString("sv") }));
+  it("tells where an interrupted review of the chosen type stands, with the restart arrow beside the start bar", async () => {
+    listResume.mockResolvedValue([{ scope_key: "type:vocabulary", session_id: "s", done: 3, total: 4 }]);
     picker({ stats: STATS });
-    expect(screen.getByRole("link", { name: /Resume 3 \/ 4 · Review Vocabulary/ })).toBeInTheDocument();
-    localStorage.clear();
+    expect(await screen.findByText("Resume 3 / 4")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Review Vocabulary/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start over" })).toBeInTheDocument();
   });
 
   it("choosing another type moves the start bar to it", async () => {

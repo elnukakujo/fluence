@@ -23,6 +23,8 @@ import { suggestedGrade } from "@/utils/cardHints";
 import { isExercise, rendererFor } from "./renderers";
 import { preloadAhead } from "@/lib/review/lookAhead";
 import { clearResume, loadResume, saveResume } from "@/lib/review/resume";
+import { dropResume, syncResume } from "@/lib/review/resumeSync";
+import { scopeKeyOf } from "@/api/review";
 import type { RendererCtx, SessionItem, SessionOptions, ShellState, TypedState } from "./types";
 import { Pencil } from "lucide-react";
 import EditElementDialog from "./EditElementDialog";
@@ -33,6 +35,16 @@ import { setReviewSession } from "@/api/apiFetch";
 
 export type { SessionItem, SessionOptions } from "./types";
 
+/** The pile as the server stores it: the queue's slots then the spares, each swap exchanging the rejected card with its spare; `done` names the card that was answered. */
+export function pileOf(ids: string[], queueLen: number, replaced: Record<string, { id?: string }>, done: string[]) {
+    const pile = [...ids];
+    for (const [slot, spare] of Object.entries(replaced)) {
+        const i = pile.indexOf(slot), j = pile.indexOf(spare.id!);
+        if (i >= 0 && j >= 0) [pile[i], pile[j]] = [pile[j], pile[i]];
+    }
+    return { card_ids: pile, queue_len: queueLen, done: done.map((d) => replaced[d]?.id ?? d) };
+}
+
 /** One review session over a queue of cards: header, progress, hint ladder, grading, next/finish, skips, spare replacement, leech panel, streak.
  *  What a card looks like is the renderer's (`rendererFor`); this shell never branches on the element type except for the spare mechanism (spares are exercises). */
 export default function ReviewSession({ items, options }: { items: SessionItem[]; options?: SessionOptions }) {
@@ -42,7 +54,8 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const tStudy = useTranslations("study");
     const backHref = languageId && options?.finishAction !== "lesson" ? `/languages/${languageId}` : undefined;   // the URL's parent would be the daily review for a scoped queue
     const backLabel = options?.finishAction === "lesson" ? t("backToLesson") : t("backToLanguage");
-    const [done, setDone] = useState<string[]>([]);   // finished or skipped cards
+    const serverKey = options?.scope && languageId ? scopeKeyOf(options.scope) : null;   // the pending review of this scope lives on the server (RC-29)
+    const [done, setDone] = useState<string[]>(options?.resume?.done ?? []);   // finished or skipped cards
     const startTimeRef = useRef<number>(performance.now());
     const [hintUsed, setHintUsed] = useState<boolean>(false);
     const [hiddenTranslation, setHiddenTranslation] = useState<boolean>(true);
@@ -67,9 +80,10 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const slot = remaining[0];
     const currentIndex = done.length;
     const [streak, setStreak] = useState<number | null>(null);
-    const [sessionId, setSessionId] = useState(() => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);   // not crypto.randomUUID: it needs https
+    const [swaps, setSwaps] = useState(options?.resume?.swaps ?? 0);   // spare swaps made so far in this session, across devices
+    const [sessionId, setSessionId] = useState(() => options?.resume?.sessionId ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`);   // not crypto.randomUUID: it needs https
     useEffect(() => { setReviewSession(sessionId); return () => setReviewSession(undefined); }, [sessionId]);
-    const resumeKey = typeof window !== "undefined" && languageId ? window.location.pathname + window.location.search : null;   // language and scope are both in the URL
+    const resumeKey = typeof window !== "undefined" && languageId && !serverKey ? window.location.pathname + window.location.search : null;   // language and scope are both in the URL
     useEffect(() => {      // an interrupted review picks up: the cards already answered stay done, and the totals keep one session
         const saved = resumeKey ? loadResume(resumeKey) : null;
         if (!saved) return;
@@ -77,6 +91,7 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
         const kept = saved.done.filter((id) => here.has(id));
         if (kept.length) { setDone(kept); setSessionId(saved.sessionId); }
     }, []);       // eslint-disable-line react-hooks/exhaustive-deps -- once, on arrival
+    useEffect(() => { if (serverKey) clearResume(window.location.pathname + window.location.search); }, []);      // eslint-disable-line react-hooks/exhaustive-deps -- the old browser-only entry of a scope that now lives on the server
     const finishedRef = useRef(false);
     const finish = () => {          // the queue's last card was answered: the day counts for the streak, once
         if (finishedRef.current || !languageId || options?.completeOnFinish === false) return;
@@ -94,10 +109,15 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const [resultsOpen, setResultsOpen] = useState(false);              // the last card keeps its feedback until the learner moves on: then the result stands alone
     const showResults = ended && (resultsOpen || !slot);
     useEffect(() => {
+        if (serverKey && languageId) {          // fire and forget: a failed save never reaches the learner
+            if (ended) dropResume(languageId, serverKey);
+            else if (done.length || swaps) syncResume(languageId, { scope_key: serverKey, session_id: sessionId, ...pileOf(cards.map(keyOf), queue.length, replaced, done) , swaps });
+            return;
+        }
         if (!resumeKey) return;
         if (ended) clearResume(resumeKey);
         else if (done.length) saveResume(resumeKey, { ids: queue.map(keyOf), done, sessionId });
-    }, [done, ended]);       // eslint-disable-line react-hooks/exhaustive-deps
+    }, [done, ended, swaps]);       // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => { if (ended && typeof window.scrollTo === "function") window.scrollTo({ top: 0 }); }, [ended]);
     useEffect(() => { if (last && cardDone) finish(); });
     useEffect(() => { if (!slot && done.length > 0) finish(); });      // the last card was deleted after others were answered: the session ends here, once
@@ -171,6 +191,7 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
         const spare = pickReplacement(cards.filter((c): c is ReviewCard & Exercise => !!c.spare && isExercise(c)), lacks, used);
         if (!spare) return handleGoNext();
         setReplaced({ ...replaced, [keyOf(slot)]: spare });
+        setSwaps(swaps + 1);
     };
 
     const deleteButton = <ReviewDeleteButton key={card.id} elementId={card.id!} onDeleted={handleDeleted} />;
