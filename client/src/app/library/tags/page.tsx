@@ -17,7 +17,7 @@ export default async function TagsPage() {
         <div className="flex flex-col gap-4">
             <div className="flex justify-between items-baseline">
                 <h1>{t("tags")}</h1>
-                <NavButton path="/tags/new">{t("newTag")}</NavButton>
+                <NavButton path="/library/tags/new">{t("newTag")}</NavButton>
             </div>
 
             <LabelList kind="tag" empty={<EmptyState>{t("noTagsYet")}</EmptyState>}

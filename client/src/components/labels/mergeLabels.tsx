@@ -38,7 +38,7 @@ export default function MergeLabels({ kind, a, b }: { kind: "tag" | "source"; a:
     try {
       const body = { keep_id: survivor.id, merge_id: loser.id, ...Object.fromEntries(fields.map((f) => [f, values[f] || undefined])) };
       if (kind === "tag") await mergeTags(body); else await mergeSources(body);
-      router.push(kind === "tag" ? `/tags/${survivor.id}` : `/sources/${survivor.id}`);
+      router.push(kind === "tag" ? `/library/tags/${survivor.id}` : `/library/sources/${survivor.id}`);
       router.refresh();
     } catch (err) { setError(err instanceof Error ? err.message : t("mergeFailed")); setBusy(false); }
   };

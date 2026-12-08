@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { legacyRedirects } from "./src/lib/legacyRedirects";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -13,6 +14,9 @@ const nextConfig = {
     // ponytail: pre-existing lint errors block `next build`; not a Docker concern. Fix the
     // lint errors and remove this to re-enable lint-on-build.
     ignoreDuringBuilds: true,
+  },
+  async redirects() {
+    return legacyRedirects;
   },
   async rewrites() {
     const backend = `http://${process.env.LAPP_INTERNAL_HOST || '127.0.0.1'}:${process.env.LAPP_INTERNAL_PORT || '5050'}`;

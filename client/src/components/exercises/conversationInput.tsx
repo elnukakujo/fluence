@@ -164,7 +164,7 @@ export default function ConversationInput({
                 ))}
 
                 {speakers.length < 5 && (
-                    <button type="button" onClick={addSpeaker} className="text-sm text-accent self-start">
+                    <button type="button" onClick={addSpeaker} className="text-sm text-accent-text self-start">
                         {t("addSpeaker")}
                     </button>
                 )}
@@ -203,7 +203,7 @@ export default function ConversationInput({
                     </div>
                 ))}
 
-                <button type="button" onClick={addLine} className="text-sm text-accent self-start">
+                <button type="button" onClick={addLine} className="text-sm text-accent-text self-start">
                     {t("addLine")}
                 </button>
             </fieldset>

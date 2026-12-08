@@ -50,7 +50,7 @@ export default function SourceForm({ source, navDisabled = false, onSuccess }: {
             await createSource(element);
         }
         if (!navDisabled) {
-            router.push(`/sources`);
+            router.push(`/library/sources`);
             router.refresh();
         }
         } catch (error) {

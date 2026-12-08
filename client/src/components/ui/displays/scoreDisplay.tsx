@@ -10,7 +10,7 @@ interface ScoreDisplayProps {
 
 const LEVEL_STYLE: Record<Level, { pip: string; text: string }> = {
   learning: { pip: "bg-warning", text: "text-warning" },
-  known:    { pip: "bg-accent",  text: "text-accent"  },
+  known:    { pip: "bg-accent",  text: "text-accent-text"  },
   mastered: { pip: "bg-success", text: "text-success" },
 };
 

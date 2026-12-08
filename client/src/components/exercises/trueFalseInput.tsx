@@ -27,7 +27,7 @@ export default function TrueFalseInput({
             value="true"
             checked={value === true}
             onChange={(e) => onChange(e as React.ChangeEvent<HTMLInputElement>)}
-            className="h-4 w-4 text-accent border-border rounded focus:ring-accent"
+            className="h-4 w-4 text-accent-text border-border rounded focus:ring-accent"
             {...props}
           />
           <span className="ml-2">{t("true")}</span>
@@ -38,7 +38,7 @@ export default function TrueFalseInput({
             value="false"
             checked={value === false}
             onChange={(e) => onChange(e as React.ChangeEvent<HTMLInputElement>)}
-            className="h-4 w-4 text-accent border-border rounded focus:ring-accent"
+            className="h-4 w-4 text-accent-text border-border rounded focus:ring-accent"
             {...props}
           />
           <span className="ml-2">{t("false")}</span>

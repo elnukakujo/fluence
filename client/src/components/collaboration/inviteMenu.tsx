@@ -156,7 +156,7 @@ export default function InviteMenu({ targetType, targetId }: {
             {OFFERS.map(({ value, title, body, Icon }) => (
               <button key={value} type="button" role="radio" aria-checked={offerMode === value}
                 className="choice" onClick={() => setOfferMode(value)}>
-                <Icon size={18} aria-hidden className="mt-0.5 shrink-0 text-accent" />
+                <Icon size={18} aria-hidden className="mt-0.5 shrink-0 text-accent-text" />
                 <span>
                   <span className="block text-sm font-medium">{title}</span>
                   <span className="text-xs text-muted">{body}</span>
@@ -169,7 +169,7 @@ export default function InviteMenu({ targetType, targetId }: {
               <legend className="flex w-full items-center justify-between px-1 text-xs text-muted">
                 <span>{t("selected", { n: picked.size, total: lessons.length })}</span>
                 {lessons.length > 0 && (
-                  <button type="button" className="text-accent underline"
+                  <button type="button" className="text-accent-text underline"
                     onClick={() => setPicked(new Set(allPicked ? [] : lessons.map((l) => l.id)))}>
                     {allPicked ? t("selectNone") : t("selectAll")}
                   </button>

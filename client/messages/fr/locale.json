@@ -3,5 +3,6 @@
   "suggested": "suggérée",
   "recommendedHeading": "Vos langues · recommandé",
   "othersHeading": "Autres langues",
-  "allHeading": "Langues"
+  "allHeading": "Langues",
+  "hint": "Ne change que les mots de l’application, pas ce que vous étudiez."
 }

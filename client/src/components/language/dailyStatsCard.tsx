@@ -25,8 +25,8 @@ export default function DailyStatsCard({ dailyStats }: { dailyStats: DailyStats 
                 <li className="figure"><b>{accuracy}%</b><span>{t("accuracy")}</span></li>
             </ul>
             <p className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-dashed border-border pt-3 text-sm text-muted">
-                <span className="inline-flex items-center gap-2"><FontAwesomeIcon icon={faClock} className="size-4 text-accent" aria-hidden />{t("studyTime")} <strong className="text-ink">{studiedMinutes} min</strong></span>
-                <span className="inline-flex items-center gap-2"><FontAwesomeIcon icon={faFire} className="size-4 text-accent" aria-hidden />{t("currentStreak")} <strong className="text-ink">{dailyStats.current_streak_length}</strong></span>
+                <span className="inline-flex items-center gap-2"><FontAwesomeIcon icon={faClock} className="size-4 text-accent-text" aria-hidden />{t("studyTime")} <strong className="text-ink">{studiedMinutes} min</strong></span>
+                <span className="inline-flex items-center gap-2"><FontAwesomeIcon icon={faFire} className="size-4 text-accent-text" aria-hidden />{t("currentStreak")} <strong className="text-ink">{dailyStats.current_streak_length}</strong></span>
             </p>
         </section>
     );

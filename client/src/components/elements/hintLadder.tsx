@@ -53,7 +53,7 @@ export default function HintLadder({ card, level, onHint, shown, children, trail
             {level > 0 && (
                 <ol className="order-last m-0 flex w-full list-none flex-col gap-1 rounded-xl border border-border bg-surface px-3 py-2" aria-live="polite">
                     {lines.slice(0, level).map((line, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm"><Lightbulb size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden /><span>{line}</span></li>
+                        <li key={i} className="flex items-start gap-2 text-sm"><Lightbulb size={14} className="mt-0.5 shrink-0 text-accent-text" aria-hidden /><span>{line}</span></li>
                     ))}
                     <li className="text-xs text-muted list-none">{t("hintCapNote")}</li>
                 </ol>

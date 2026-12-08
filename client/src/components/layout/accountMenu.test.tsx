@@ -8,6 +8,8 @@ vi.mock("@/api/user", () => ({ logout: vi.fn() }));
 
 import AccountMenu from "./accountMenu";
 
+Object.defineProperty(window, "matchMedia", { value: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }) });
+
 describe("AccountMenu", () => {
   it("opens with Settings + Log out and closes on Escape / outside click", () => {
     render(<AccountMenu userId="u1" />);
@@ -15,6 +17,7 @@ describe("AccountMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     expect(screen.getByRole("menuitem", { name: /Settings/ })).toHaveAttribute("href", "/user/u1/update");
     expect(screen.getByRole("menuitem", { name: /Log out/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /theme/i })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Account" }));

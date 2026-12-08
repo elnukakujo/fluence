@@ -4,6 +4,8 @@ import AvailableLanguages from "@/components/language/availableLanguages";
 import Invites from "@/components/collaboration/invites";
 import ConsentRequests from "@/components/collaboration/consentRequests";
 import NavButton from "@/components/layout/navButton";
+import SearchBar from "@/components/layout/searchBar";
+import PendingHomeCard from "@/components/study/pendingHomeCard";
 import LoginForm from "@/components/user/loginForm";
 import PracticeHeatmap from "@/components/language/practiceHeatmap";
 import HomeHeadline from "@/components/language/homeHeadline";
@@ -49,6 +51,8 @@ export default async function Home() {
           <p>{t("createNewLanguage")}</p>
         </NavButton>
       </header>
+      <div className="md:hidden"><SearchBar currentUserId={userId} /></div>
+      <PendingHomeCard userId={userId} />
       {stats && <HomeHeadline stats={stats} />}
       <Invites />
       <ConsentRequests />
