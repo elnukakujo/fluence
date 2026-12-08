@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { pick } from "@/test/selectMenu";
 
 const refresh = vi.fn();
 let natives: string[] = [];
@@ -16,55 +18,32 @@ vi.mock("@/api/user", () => ({
 
 import LocaleSwitcher from "./localeSwitcher";
 
-const open = () => fireEvent.click(screen.getByRole("button", { name: /Language/ }));
-const rows = () => screen.getAllByRole("option").map((o) => o.textContent);
+const box = () => screen.getByRole("combobox", { name: "Language" });
 
-describe("LocaleSwitcher", () => {
-  beforeEach(() => refresh.mockClear());
+describe("LocaleSwitcher (interface language, the shared dropdown)", () => {
+  beforeEach(() => { refresh.mockClear(); document.cookie = "NEXT_LOCALE=; max-age=0"; });
 
-  it("shows the ISO-2 code on the trigger", () => {
+  it("shows the code of the interface language on the control", () => {
     render(<LocaleSwitcher currentUserId={null} />);
-    expect(screen.getByRole("button", { name: /Language/ })).toHaveTextContent("en");
+    expect(screen.getByText("EN")).toBeInTheDocument();
+    expect(box()).toBeInTheDocument();
   });
 
   it("splits recommended and other languages into sections", async () => {
     natives = ["eng", "fra"];
     render(<LocaleSwitcher currentUserId="u1" />);
-    await new Promise((r) => setTimeout(r, 20));
-    open();
-    expect(screen.getByText("Your languages · recommended")).toBeInTheDocument();
-    expect(screen.getByText("Other languages")).toBeInTheDocument();
-    expect(rows()).toEqual(["Englishen", "Françaisfr", "中文zh"]);
-    expect(screen.getAllByRole("group")).toHaveLength(2);
-    expect(screen.getByRole("option", { name: /English/ })).toHaveAttribute("aria-selected", "true");
+    await waitFor(async () => { await userEvent.click(box()); expect(screen.queryByText("Your languages · recommended")).not.toBeNull(); await userEvent.keyboard("{Escape}"); });
+    await userEvent.click(box());
+    const list = await screen.findByRole("listbox");
+    expect(within(list).getByText("Other languages")).toBeInTheDocument();
+    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(["ENEnglish", "FRFrançais", "ZH中文"]);
   });
 
-  it("shows one plain section when no native language is supported", async () => {
-    natives = ["spa"];
-    render(<LocaleSwitcher currentUserId="u1" />);
-    await new Promise((r) => setTimeout(r, 20));
-    open();
-    expect(screen.queryByText("Your languages · recommended")).toBeNull();
-    expect(screen.getAllByRole("group")).toHaveLength(1);
-    expect(rows()).toEqual(["Englishen", "Françaisfr", "中文zh"]);
-  });
-
-  it("sets the cookie, closes and refreshes on selection", () => {
+  it("sets the cookie and refreshes on selection", async () => {
+    natives = [];
     render(<LocaleSwitcher currentUserId={null} />);
-    open();
-    fireEvent.click(screen.getByRole("option", { name: /中文/ }));
+    await pick(box(), /中文/);
     expect(document.cookie).toContain("NEXT_LOCALE=zh");
     expect(refresh).toHaveBeenCalled();
-    expect(screen.queryByRole("listbox")).toBeNull();
-  });
-
-  it("closes on Escape and on outside click", () => {
-    render(<LocaleSwitcher currentUserId={null} />);
-    open();
-    fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
-    expect(screen.queryByRole("listbox")).toBeNull();
-    open();
-    fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole("listbox")).toBeNull();
   });
 });

@@ -39,6 +39,7 @@ export default function ClassicSelectMenu({
   valueClassName = "",
   className = "w-full max-w-64",
   lang,
+  popupEnd = false,
 }: {
   label?: string;
   /** The accessible name when there is no visible label (a dropdown inside a table row or a toolbar). */
@@ -75,6 +76,8 @@ export default function ClassicSelectMenu({
   className?: string;
   /** Set for text in another script, so the browser picks the right font. */
   lang?: string;
+  /** Open the list towards the left edge (a narrow control at the right end of a bar), at least 12rem wide. */
+  popupEnd?: boolean;
 }) {
   const t = useTranslations("ui");
   const [isOpen, setIsOpen] = useState(false);
@@ -221,7 +224,7 @@ export default function ClassicSelectMenu({
       {/* Dropdown */}
       {isOpen && (
         <div ref={listRef} id={listId} role="listbox" aria-multiselectable={multiple} aria-label={label ?? ariaLabel}
-          className="card absolute left-0 right-0 top-full z-[70] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md">
+          className={`card absolute top-full z-[70] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md ${popupEnd ? "right-0 w-60 max-w-[calc(100vw-1rem)]" : "left-0 right-0"}`}>
           {visible.flat.length === 0 && !canCreate ? (
             <EmptyState className="px-3 py-2 text-sm">{t("noMatchingOptions")}</EmptyState>
           ) : (

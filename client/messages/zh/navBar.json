@@ -63,5 +63,7 @@
   "crumbFlashcard": "闪卡",
   "crumbPractice": "练习",
   "crumbLesson": "课程",
-  "crumbLanguage": "语言"
+  "crumbLanguage": "语言",
+  "crumbSource": "来源",
+  "crumbTag": "标签"
 }

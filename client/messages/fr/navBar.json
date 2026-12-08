@@ -63,5 +63,7 @@
   "crumbFlashcard": "Cartes",
   "crumbPractice": "Entraînement",
   "crumbLesson": "Leçon",
-  "crumbLanguage": "Langue"
+  "crumbLanguage": "Langue",
+  "crumbSource": "Source",
+  "crumbTag": "Tag"
 }

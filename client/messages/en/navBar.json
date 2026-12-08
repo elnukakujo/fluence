@@ -63,5 +63,7 @@
   "crumbFlashcard": "Flashcards",
   "crumbPractice": "Practice",
   "crumbLesson": "Lesson",
-  "crumbLanguage": "Language"
+  "crumbLanguage": "Language",
+  "crumbSource": "Source",
+  "crumbTag": "Tag"
 }
