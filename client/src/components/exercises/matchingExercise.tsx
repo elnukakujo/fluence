@@ -10,6 +10,7 @@ import { creditExercise } from "./creditExercise";
 import shuffle from 'lodash/shuffle';
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import MissingContentNotice from "./missingContentNotice";
+import { HintSlot } from "./hintSlot";
 
 type Item = {
     value: string;
@@ -124,6 +125,7 @@ export default function MatchingExercise({ exercise, onFinished }: Omit<Exercise
                 </section>
             )}
             <ElementMediaCard element={exercise}/>
+            <HintSlot />
 
             {(!isSuccess && attempts > 0) &&
                 <section className={`index-divider w-full max-w-[32rem] mx-auto flex flex-row space-x-5 ${shake ? 'animate-shake' : ''}`}>

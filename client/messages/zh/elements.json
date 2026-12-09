@@ -169,6 +169,8 @@
   "hintUsedKind": "已用 {count} 个提示：{kinds}得分增幅减少",
   "hintUsedNoneKind": "未使用提示：每个元素得分不受影响",
   "hintLiveKind": "已显示{label}。{kinds}得分增幅减少。",
+  "hintNowKind": "得分增幅减少：{kinds}",
+  "hintKindSep": "、",
   "hintKindVocabulary": "词汇",
   "hintKindGrammar": "语法",
   "hintKindCalligraphy": "汉字",

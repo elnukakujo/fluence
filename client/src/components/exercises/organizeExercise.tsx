@@ -14,6 +14,7 @@ import ElementMediaCard from "@/components/elements/elementMediaCard";
 import MissingContentNotice from "./missingContentNotice";
 import { CheckButton } from "./evaluatedFrame";
 import FeedbackNote from "./feedbackNote";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 export default function OrganizeExercise({ exercise, onFinished }: Omit<ExerciseRunnerProps, "gaveUp">) {
     const t = useTranslations("exercises");
@@ -66,15 +67,16 @@ export default function OrganizeExercise({ exercise, onFinished }: Omit<Exercise
 
     return (
         <form className="card flex flex-col space-y-4" onSubmit={handleSubmit}>
+            {text_support.trim() !== "" && (
+                <section>
+                    <h3>{t("textSupport")} </h3>
+                    <Markdown>{text_support}</Markdown>
+                </section>
+            )}
+            <ElementMediaCard element={exercise}/>
+            <HintSlot />
             {(!correct && attempts < 3) && (
                 <>
-                    {text_support.trim() !== "" && (
-                        <section>
-                            <h3>{t("textSupport")} </h3>
-                            <Markdown>{text_support}</Markdown>
-                        </section>
-                    )}
-                    <ElementMediaCard element={exercise}/>
                     <section className="index-divider">
                         <h3>{t("wordsToOrganize")}</h3>
                         <div className="flex flex-wrap gap-2">
@@ -116,7 +118,7 @@ export default function OrganizeExercise({ exercise, onFinished }: Omit<Exercise
                         </div>
                     </section>
                     { !correct && attempts < 3 ? (
-                        <CheckButton label={t("checkAnswers")} loading={isLoading} />
+                        <CheckRow><CheckButton label={t("checkAnswers")} loading={isLoading} /></CheckRow>
                     ) : null}
                 </>
             )}

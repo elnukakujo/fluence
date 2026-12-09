@@ -13,6 +13,7 @@ import { useLineAudio } from "./lineAudio";
 import LineAudioButton from "./lineAudioButton";
 import GenerateAudioButton from "./generateAudioButton";
 import { CheckButton, FeedbackPanel } from "./evaluatedFrame";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 type DictationContent = { lines: { text: string; audioIndex: number | null }[] };
 
@@ -58,13 +59,14 @@ export default function DictationExercise({ exercise, onFinished }: Omit<Exercis
         <div className="card flex flex-col space-y-4">
             <h3>{exercise.question}</h3>
             <ElementMediaCard element={{ ...exercise, audio_files: [] }} />   {/* the per-line control is the only audio */}
+            <HintSlot />
             {!done ? (
                 <section className="flex flex-col gap-3">
                     <p className="text-xs">{t("lineOf", { current: index + 1, total: lines.length })}</p>
                     <LineAudioButton audio={audio} line={lines[index]} label={t("readingLinePlay", { n: index + 1 })} />
                     <AutoSizeTextArea value={typed[index] ?? ""} onChange={(e) => set(e.target.value)} placeholder={t("dictationPlaceholder")} />
                     {last ? (
-                        <CheckButton label={t("checkAnswer")} loading={loading} type="button" onClick={submit} />
+                        <CheckRow><CheckButton label={t("checkAnswer")} loading={loading} type="button" onClick={submit} /></CheckRow>
                     ) : (
                         <button type="button" className="btn btn-primary" onClick={() => setIndex(index + 1)}>{t("nextLine")}</button>
                     )}

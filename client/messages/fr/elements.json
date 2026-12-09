@@ -169,6 +169,8 @@
   "hintUsedKind": "{count, plural, one {# indice utilisé} other {# indices utilisés}} : gain réduit en {kinds}",
   "hintUsedNoneKind": "Aucun indice utilisé : gain complet sur chaque élément",
   "hintLiveKind": "{label} affiché. Gain réduit en {kinds}.",
+  "hintNowKind": "Gain réduit pour : {kinds}",
+  "hintKindSep": ", ",
   "hintKindVocabulary": "vocabulaire",
   "hintKindGrammar": "grammaire",
   "hintKindCalligraphy": "caractères",

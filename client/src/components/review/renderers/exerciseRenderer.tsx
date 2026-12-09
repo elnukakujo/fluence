@@ -4,6 +4,7 @@ import ExerciseRunner from "@/components/exercises/exerciseRunner";
 import RunnerBoundary from "@/components/exercises/runnerBoundary";
 import ExerciseFooter from "@/components/exercises/exerciseFooter";
 import ExerciseHint from "@/components/exercises/exerciseHint";
+import { HintSlotProvider } from "@/components/exercises/hintSlot";
 import LinkedGrammarSheet from "@/components/exercises/linkedGrammarSheet";
 import { lastAttempt } from "@/components/exercises/creditExercise";
 import type { ItemRenderer, RendererCtx } from "../types";
@@ -19,8 +20,8 @@ function ExerciseBody({ c }: { c: RendererCtx<Exercise> }) {
     const t = useTranslations("elements");
     const tStudy = useTranslations("study");
     return (
-        <>
-            <ExerciseHint exercise={c.item} trailing={<div className="flex items-start gap-2">{c.editButton}{c.deleteButton}</div>} />   {/* Hint, Edit and Delete on one row, the tray under it */}
+        <HintSlotProvider exercise={c.item}>
+            <ExerciseHint exercise={c.item} finished={c.gaveUp || c.finished} trailing={<div className="flex items-start gap-2">{c.editButton}{c.deleteButton}</div>} />   {/* Hint, Edit and Delete on one row; the tray goes where the runner put its slot (between its prompt and its answer) */}
             <RunnerBoundary key={c.item.id} exerciseId={c.item.id} onSkip={() => c.onReplace(null)} message={t("exerciseBroken")} skipLabel={t("skipBroken")}>
                 <ExerciseRunner exercise={c.item} gaveUp={c.gaveUp} onFinished={c.onExerciseFinished} />
             </RunnerBoundary>
@@ -28,7 +29,7 @@ function ExerciseBody({ c }: { c: RendererCtx<Exercise> }) {
             <ExerciseFooter exercise={c.item} finished={c.gaveUp || c.finished} isLast={c.isLast}
                 onGiveUp={c.onGiveUp} onSkip={c.onReplace} onNext={c.onNext}
                 pinned last={<button type="button" autoFocus className="btn btn-primary w-full min-h-11" onClick={c.onNext}>{tStudy("seeResults")}</button>} />
-        </>
+        </HintSlotProvider>
     );
 }
 

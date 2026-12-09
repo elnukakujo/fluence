@@ -13,7 +13,7 @@ export const HINT_KEY: Record<HintType, string> = {
     shape: "Shape", phonetic: "Phonetic", example: "Example", wordType: "WordType", strokes: "Strokes", shapeMeaning: "ShapeMeaning",
     grammar: "Grammar", relatedVocabulary: "RelatedVocabulary", relatedCharacters: "RelatedCharacters",
 };
-const KIND_KEY = { vocabulary: "Vocabulary", grammar: "Grammar", calligraphy: "Calligraphy" } as const;
+export const KIND_KEY = { vocabulary: "Vocabulary", grammar: "Grammar", calligraphy: "Calligraphy" } as const;
 const ICON: Record<HintType, LucideIcon> = { shape: Type, phonetic: Volume2, example: Quote, wordType: Tag, strokes: PenLine, shapeMeaning: Languages, grammar: BookOpen, relatedVocabulary: Library, relatedCharacters: Shapes };
 
 /** One pip per hint type offered: filled = taken. Shape (filled or ring) carries the count, colour the best grade (green Good, amber Hard): never colour alone. Width is constant. */
