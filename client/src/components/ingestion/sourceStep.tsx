@@ -5,6 +5,7 @@ import { getLevelLabel, languageProficiencySystems } from "@/utils/language_iso6
 import Field from "@/components/ui/field";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 export type SourceStepData = {
   source_title: string;
   source_type: string;
@@ -64,7 +65,7 @@ export default function SourceStep({ filename, onSourceChange, languageCode, sho
         selectedOption={sourceType} onChange={(v) => setSourceType(v as string)} />
 
       <Field label={t("sourceDescriptionLabel")}>
-        <textarea className="input input-grow" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("sourceDescriptionPlaceholder")} />
+        <AutoResizeTextArea minRows={2} maxRows={8} value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("sourceDescriptionPlaceholder")} />
       </Field>
 
       {showLevel && levelOptions.length > 0 && (

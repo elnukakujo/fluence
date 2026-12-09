@@ -7,7 +7,7 @@ import Markdown from "@/components/ui/markdown";
 import { useTranslations } from "next-intl";
 
 import { evaluateText } from "@/api/process";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import { getExerciseLevel } from "@/utils/speech_levels";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import { CheckButton } from "./evaluatedFrame";
@@ -70,10 +70,9 @@ export default function EssayExercise({ exercise, onFinished }: Omit<ExerciseRun
             <ElementMediaCard element={exercise}/>
             <HintSlot />
             <div className="index-divider" />
-            <AutoSizeTextArea
+            <AutoResizeTextArea minRows={6} maxRows={24}
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
-                className="input"
                 placeholder={t("referencePlaceholder")}
                 disabled={attempts >= 3 || correct || isLoading}
             />

@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { evaluateText } from "@/api/process";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import { getExerciseLevel } from "@/utils/speech_levels";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import { CheckButton } from "./evaluatedFrame";
 import FeedbackNote from "./feedbackNote";
 import { HintSlot, CheckRow } from "./hintSlot";
@@ -72,10 +72,9 @@ export default function AnsweringExercise({ exercise, onFinished }: Omit<Exercis
             <ElementMediaCard element={exercise}/>
             <HintSlot />
             <div className="index-divider" />
-            <AutoSizeTextArea
+            <AutoResizeTextArea minRows={3} maxRows={14}
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
-                className="input"
                 disabled={isLoading || correct || attempts >= 3}
             />
             { !correct && attempts < 3 ? (

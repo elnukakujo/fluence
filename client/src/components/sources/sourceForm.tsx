@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import Source from '@/interface/systemData/Source';
 import { createSource, updateSource } from "@/api/source";
 import AutoWidthInput from "@/components/ui/input/autoWidthInput";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import Field from "@/components/ui/field";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 import { getCurrentUserId } from "@/utils/user_cookie";
 import { useTranslations } from "next-intl";
@@ -80,11 +81,7 @@ export default function SourceForm({ source, navDisabled = false, onSuccess }: {
             required
         />
 
-        <AutoSizeTextArea
-            label={t("description")}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-        />
+        <Field label={t("description")}><AutoResizeTextArea value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
 
         {isUpdate ? <SubmitButton isLoading={isSubmitting}>{t("updateSource")}</SubmitButton> : <SubmitButton isLoading={isSubmitting}>{t("addSource")}</SubmitButton>}
         </form>

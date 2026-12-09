@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import Markdown from "@/components/ui/markdown";
 
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import { evaluateText } from "@/api/process";
 import { getExerciseLevel } from "@/utils/speech_levels";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
@@ -70,10 +70,11 @@ export default function TranslateExercise({ exercise, onFinished }: Omit<Exercis
             <ElementMediaCard element={exercise}/>
             <HintSlot />
             <div className="index-divider" />
-            <AutoSizeTextArea
+            <AutoResizeTextArea minRows={3} maxRows={14}
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
-                className={`input ${hasFeedback ? (correct ? 'border-success' : 'border-danger') : ''}`}
+                invalid={hasFeedback && !correct}
+                className={hasFeedback && correct ? "is-success" : ""}
                 placeholder={t("referencePlaceholder")}
                 disabled={correct || attempts >= 3}
             />

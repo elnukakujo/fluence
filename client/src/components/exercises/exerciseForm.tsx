@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 import OpenCloseMenu from "@/components/ui/selectMenu/openCloseMenu";
 import TagSelector from "@/components/tags/tagSelector";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import Field from "@/components/ui/field";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import TrueFalseInput from "@/components/exercises/trueFalseInput";
 import MediaLoader from "@/components/media/mediaLoader";
 import { createExercise, updateExercise } from "@/api/exercise";
@@ -336,21 +337,10 @@ export default function ExerciseForm({
             {exerciseType !== undefined && (
                 <>
                     {!["matching", "organize", "conversation", ...STRUCTURED_TYPES.filter(t => t !== "quizz")].includes(exerciseType) && (
-                        <AutoSizeTextArea
-                            value={question}
-                            onChange={(e) => setQuestion(e.target.value)}
-                            className="card flex w-full overflow-hidden p-2"
-                            label={t(isLines ? "instructionOptional" : "questionLabel")}
-                            required={!isLines}
-                        />
+                        <Field label={t(isLines ? "instructionOptional" : "questionLabel")} required={!isLines}><AutoResizeTextArea value={question} onChange={(e) => setQuestion(e.target.value)} /></Field>
                     )}
 
-                    <AutoSizeTextArea
-                        value={supportText}
-                        onChange={(e) => setSupportText(e.target.value)}
-                        className="card flex w-full overflow-hidden p-2"
-                        label={t("support")}
-                    />
+                    <Field label={t("support")}><AutoResizeTextArea value={supportText} onChange={(e) => setSupportText(e.target.value)} /></Field>
 
                     {exerciseType === "reading" && <ReadingContentEditor rows={readingLines} setRows={setReadingLines} />}
 
@@ -371,13 +361,7 @@ export default function ExerciseForm({
 
                     {exerciseType === "true_false" && (
                         <>
-                            <AutoSizeTextArea
-                                value={tfStatement}
-                                onChange={(e) => setTfStatement(e.target.value)}
-                                className="card flex w-full overflow-hidden p-2"
-                                label={t("statement")}
-                                required
-                            />
+                            <Field label={t("statement")} required><AutoResizeTextArea value={tfStatement} onChange={(e) => setTfStatement(e.target.value)} /></Field>
                             <TrueFalseInput
                                 value={tfAnswer}
                                 onChange={(e) => setTfAnswer(e.target.value === "true")}
@@ -409,16 +393,11 @@ export default function ExerciseForm({
                     )}
 
                     {!["true_false", "matching", "organize", "speaking", "type_in_the_blank", "select_in_the_blank", "conversation", "quizz", "reading", "dictation"].includes(exerciseType) && (
-                        <AutoSizeTextArea
-                            value={answer}
-                            onChange={(e) => setAnswer(e.target.value)}
-                            label={t("answer")}
-                            required
-                        />
+                        <Field label={t("answer")} required><AutoResizeTextArea value={answer} onChange={(e) => setAnswer(e.target.value)} /></Field>
                     )}
 
                     {["translate", "answering"].includes(exerciseType) && (
-                        <AutoSizeTextArea value={acceptedText} onChange={(e) => setAcceptedText(e.target.value)} label={t("acceptedAnswers")} />
+                        <Field label={t("acceptedAnswers")}><AutoResizeTextArea value={acceptedText} onChange={(e) => setAcceptedText(e.target.value)} /></Field>
                     )}
 
                     <section className="flex flex-col space-y-4 w-full items-baseline">

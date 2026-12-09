@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import Exercise from "@/interface/features/Exercise";
 import { evaluateText } from "@/api/process";
 import { creditExercise } from "./creditExercise";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import { getExerciseLevel } from "@/utils/speech_levels";
 import { useLineAudio } from "./lineAudio";
@@ -64,7 +64,7 @@ export default function DictationExercise({ exercise, onFinished }: Omit<Exercis
                 <section className="flex flex-col gap-3">
                     <p className="text-xs">{t("lineOf", { current: index + 1, total: lines.length })}</p>
                     <LineAudioButton audio={audio} line={lines[index]} label={t("readingLinePlay", { n: index + 1 })} />
-                    <AutoSizeTextArea value={typed[index] ?? ""} onChange={(e) => set(e.target.value)} placeholder={t("dictationPlaceholder")} />
+                    <AutoResizeTextArea minRows={1} maxRows={4} resize="none" value={typed[index] ?? ""} onChange={(e) => set(e.target.value)} placeholder={t("dictationPlaceholder")} />
                     {last ? (
                         <CheckRow><CheckButton label={t("checkAnswer")} loading={loading} type="button" onClick={submit} /></CheckRow>
                     ) : (

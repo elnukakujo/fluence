@@ -9,6 +9,7 @@ import {
 } from "@/components/exercises/contentEditors";
 import TrueFalseInput from "@/components/exercises/trueFalseInput";
 import { dictationRows, readingRows } from "@/components/exercises/readingDictationRows";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import {
   blankContent, blankRows, blankStart, dictationFromRows, editedFields, instructionOf, organizeInOrder, readingFromRows, withInstruction,
 } from "@/lib/ingestion/exerciseEdit";
@@ -60,7 +61,7 @@ export default function ExerciseEditor({ row, onChange }: { row: Row; onChange: 
 
   const field = (label: string, value: string, set: (v: string) => void, area = true) => (
     <Field label={label}>
-      {area ? <textarea className="input input-grow" value={value} onChange={(e) => set(e.target.value)} />
+      {area ? <AutoResizeTextArea minRows={2} maxRows={12} value={value} onChange={(e) => set(e.target.value)} />
         : <input className="input" value={value} onChange={(e) => set(e.target.value)} />}
     </Field>
   );

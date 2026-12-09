@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import SubmitButton from "@/components/ui/buttons/submitButton";
 import Field from "@/components/ui/field";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import TagSelector from "@/components/tags/tagSelector";
 import SourceSelector from "@/components/sources/sourceSelector";
 import { createGrammar, updateGrammar } from "@/api/grammar";
@@ -48,7 +48,7 @@ export default function GrammarForm({grammar, lesson_id, onDone}: {grammar?: Par
                 <Field label={t("titleLabel")} required labelClassName={FORM_LABEL}>
                     <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} />
                 </Field>
-                <AutoSizeTextArea value={explanation} onChange={(e) => setExplanation(e.target.value)} label={t("explanationLabel")} required={true} />
+                <Field label={t("explanationLabel")} required><AutoResizeTextArea minRows={4} maxRows={20} value={explanation} onChange={(e) => setExplanation(e.target.value)} /></Field>
             </FormSection>
             <ExampleSentencesEditor heading={t("learnableSentencesHeading")} labels={{ sentence: t("exampleSentenceLabel"), translation: t("exampleSentenceTranslationLabel") }}
                 sentences={learnableSentence} setSentences={setLearnableSentence} />
