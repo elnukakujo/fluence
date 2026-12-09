@@ -13,6 +13,7 @@ import ProgressBar from "@/components/ui/progressBar";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import { CheckButton } from "./evaluatedFrame";
 import FeedbackNote from "./feedbackNote";
+import { HintSlot, CheckRow } from "./hintSlot";
 const AudioRecorder = dynamic(() => import('@/components/media/audioRecorder'), { ssr: false });
 
 export default function SpeakingExercise({ exercise, onFinished }: Omit<ExerciseRunnerProps, "gaveUp">) {
@@ -87,6 +88,7 @@ export default function SpeakingExercise({ exercise, onFinished }: Omit<Exercise
             )}
 
             <ElementMediaCard element={exercise}/>
+            <HintSlot />
 
             {!correct && attempts < 3 && (
                 <section className="index-divider flex flex-col space-y-4">
@@ -104,7 +106,7 @@ export default function SpeakingExercise({ exercise, onFinished }: Omit<Exercise
                             onUploadError={console.error}
                         />
                     </div>
-                    <CheckButton label={t("checkAnswer")} loading={isLoading} disabled={!hasRecording} type="button" onClick={handleSubmit} />
+                    <CheckRow><CheckButton label={t("checkAnswer")} loading={isLoading} disabled={!hasRecording} type="button" onClick={handleSubmit} /></CheckRow>
                 </section>
             )}
 

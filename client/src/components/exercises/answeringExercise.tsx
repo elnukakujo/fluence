@@ -12,6 +12,7 @@ import { getExerciseLevel } from "@/utils/speech_levels";
 import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
 import { CheckButton } from "./evaluatedFrame";
 import FeedbackNote from "./feedbackNote";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 export default function AnsweringExercise({ exercise, onFinished }: Omit<ExerciseRunnerProps, "gaveUp">) {
     const t = useTranslations("exercises");
@@ -69,6 +70,7 @@ export default function AnsweringExercise({ exercise, onFinished }: Omit<Exercis
                 </section>
             )}
             <ElementMediaCard element={exercise}/>
+            <HintSlot />
             <div className="index-divider" />
             <AutoSizeTextArea
                 value={userAnswer}
@@ -77,7 +79,7 @@ export default function AnsweringExercise({ exercise, onFinished }: Omit<Exercis
                 disabled={isLoading || correct || attempts >= 3}
             />
             { !correct && attempts < 3 ? (
-                <CheckButton label={t("checkAnswers")} loading={isLoading} />
+                <CheckRow><CheckButton label={t("checkAnswers")} loading={isLoading} /></CheckRow>
             ) : null}
 
             {hasFeedback && currentLevel && (

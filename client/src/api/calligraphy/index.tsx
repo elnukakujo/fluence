@@ -37,6 +37,7 @@ export async function submitCalligraphyDrawing(
   strokeOrderErrors: number,
   durationMs: number,
   hintUsed = false,
+  hints?: string[],
 ) {
   return apiFetch("/api/calligraphy/draw", {
     method: "POST",
@@ -46,6 +47,7 @@ export async function submitCalligraphyDrawing(
       stroke_order_errors: strokeOrderErrors,
       duration_ms: durationMs,
       hint_used: hintUsed,
+      ...(hints ? { hints } : {}),
     },
     errorMessage: "Failed to submit calligraphy drawing",
   });

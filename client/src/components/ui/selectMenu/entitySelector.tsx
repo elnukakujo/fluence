@@ -165,7 +165,7 @@ export default function EntitySelector<T extends EntityLike>({
       {showCreateModal &&
         createPortal(
           <section
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+            className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/40"
             onClick={handleCloseCreateModal}
             onSubmit={(e) => e.stopPropagation()}
           >

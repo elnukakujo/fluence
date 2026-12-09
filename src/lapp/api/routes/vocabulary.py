@@ -433,5 +433,5 @@ def score_vocabulary():
     vocabulary_id = data.get('vocabulary_id')
     require_write(vocabulary_id)
     return answered(vocabulary_id, data, lambda a: vocabulary_service.update_score(
-        vocabulary_id, a.similarity, duration_ms=a.duration_ms, hint_used=a.hint_used, user_id=current_user_id(),
+        vocabulary_id, a.similarity, duration_ms=a.duration_ms, hint_used=a.hint_used, hints=a.hints, user_id=current_user_id(),
         side=a.side, skill=a.skill, evidence_type=a.evidence_type))

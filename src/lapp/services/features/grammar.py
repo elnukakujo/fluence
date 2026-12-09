@@ -14,7 +14,7 @@ from ..components import PassageService, WordService
 from ..data_collection.study_activity import StudyActivity
 from ..system_data import ScoreService
 from ...core.database import db_manager, transactional, resolve_related
-from ...utils.scoring import level_for
+from ...utils.scoring import hint_steps, hint_types, level_for
 
 lesson_service = LessonService()
 language_service = LanguageService()
@@ -230,6 +230,7 @@ class GrammarService:
         score: float,
         duration_ms: float,
         hint_used: bool = False,
+        hints: Optional[list[str]] = None,       # hint types taken (RC-25); None = an old client, never capped on a card
         user_id: Optional[str] = None,
         evidence_type: str = "self_grade",
         skill: Optional[str] = None,       # None = the kind's default skill (internal cascades)
@@ -243,7 +244,8 @@ class GrammarService:
 
         previous = score_service.get(user_id, grammar_id, skill=skill or "recognition", session=session)
         previous_score = previous.score if previous else 0.0
-        updated = score_service.record(user_id, grammar_id, skill or "recognition", score, evidence_type, session=session)
+        updated = score_service.record(user_id, grammar_id, skill or "recognition", score, evidence_type,
+                                       hint_steps=hint_steps("Grammar", hints), session=session)
 
         study_activity.record(
             user_id, grammar.lesson.language_id, ProgressTrackingDict(
@@ -257,6 +259,7 @@ class GrammarService:
                 result=updated.score >= previous_score,
                 duration_ms=duration_ms,
                 hint_used=hint_used,
+                hint_types=hint_types(hints),
             ),
             session=session,
         )

@@ -10,6 +10,7 @@ class ProgressTrackingDict(BaseDataCollectionDict):
     result: Optional[bool] = None
     duration_ms: Optional[float] = None
     hint_used: Optional[bool] = None
+    hint_types: Optional[str] = None
     attempt_number: Optional[int] = None
     daily_goal_reached_before: Optional[bool] = None
     difficulty_before: Optional[float] = None

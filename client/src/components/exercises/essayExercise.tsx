@@ -12,6 +12,7 @@ import { getExerciseLevel } from "@/utils/speech_levels";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import { CheckButton } from "./evaluatedFrame";
 import FeedbackNote from "./feedbackNote";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 export default function EssayExercise({ exercise, onFinished }: Omit<ExerciseRunnerProps, "gaveUp">) {
     const t = useTranslations("exercises");
@@ -67,6 +68,7 @@ export default function EssayExercise({ exercise, onFinished }: Omit<ExerciseRun
                 </section>
             )}
             <ElementMediaCard element={exercise}/>
+            <HintSlot />
             <div className="index-divider" />
             <AutoSizeTextArea
                 value={userAnswer}
@@ -76,7 +78,7 @@ export default function EssayExercise({ exercise, onFinished }: Omit<ExerciseRun
                 disabled={attempts >= 3 || correct || isLoading}
             />
             {(!correct && attempts < 3) && (
-                <CheckButton label={t("showCorrection")} loading={isLoading} />
+                <CheckRow><CheckButton label={t("showCorrection")} loading={isLoading} /></CheckRow>
             )}
 
             {(correct || attempts > 0) && (

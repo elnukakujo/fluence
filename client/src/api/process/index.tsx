@@ -22,12 +22,14 @@ export type Answer = {
   evidence: Evidence;
   durationMs: number;
   hintUsed?: boolean;
+  hints?: string[];            // the hint types taken (API names); the server applies the cap, `[]` = none (a plain flip is not a hint)
   side?: "front" | "back";     // vocabulary
 };
 
 export async function updateScoreById(elementId: string, a: Answer) {
   const body = {
     similarity: a.similarity, skill: a.skill, evidence_type: a.evidence, duration_ms: a.durationMs, hint_used: a.hintUsed ?? false,
+    ...(a.hints ? { hints: a.hints } : {}),
     ...(a.side ? { side: a.side } : {}),
   };
   const [endpoint, idKey]: [string, string] | [] =
@@ -43,21 +45,23 @@ export async function updateScoreById(elementId: string, a: Answer) {
 export type ExerciseResult = { element_id: string; quality: number; skill: Skill; evidence_type: Evidence };
 
 /** Credit one exercise attempt: the server counts only a `final` one and answers `{correct, total}` (never a score). */
-export async function scoreExercise(exerciseId: string, a: { results: ExerciseResult[]; attempt: number; final: boolean; durationMs: number; hintUsed: boolean }): Promise<{ correct?: number; total?: number; summary?: ScoreSummary | null }> {
+export async function scoreExercise(exerciseId: string, a: { results: ExerciseResult[]; attempt: number; final: boolean; durationMs: number; hintUsed: boolean; hints?: string[] }): Promise<{ correct?: number; total?: number; summary?: ScoreSummary | null }> {
   return apiFetch("/api/exercise/score", {
     method: "POST", errorMessage: "Failed to update score",
-    body: { exercise_id: exerciseId, results: a.results, attempt: a.attempt, final: a.final, duration_ms: a.durationMs, hint_used: a.hintUsed },
+    body: { exercise_id: exerciseId, results: a.results, attempt: a.attempt, final: a.final, duration_ms: a.durationMs, hint_used: a.hintUsed, ...(a.hints ? { hints: a.hints } : {}) },
   });
 }
 
 /** What an answer did to the elements the exercise credited: the mean score before and after, its level, and whether one crossed up. */
-export type ScoreSummary = { before: number; after: number; level: string; level_up: boolean };
+export type ScoreSummary = { before: number; after: number; level: string; level_up: boolean; parts?: ScorePart[] };
+/** One credited element of an exercise answer: how it moved, and whether a hint lowered its gain (only then the note shows, RC-27). */
+export type ScorePart = { element_id: string; kind: "vocabulary" | "grammar" | "calligraphy"; label: string; before: number; after: number; level_before: string; level_after: string; capped: boolean; hint_capped: boolean };
 
 /** "I was right": credit a wrong final attempt at full quality, once per `attemptId` (the server answers `{credited}`). */
-export async function overrideExercise(exerciseId: string, a: { attemptId: string; results: ExerciseResult[]; attempt: number; durationMs: number; hintUsed: boolean }): Promise<{ credited?: boolean; summary?: ScoreSummary | null }> {
+export async function overrideExercise(exerciseId: string, a: { attemptId: string; results: ExerciseResult[]; attempt: number; durationMs: number; hintUsed: boolean; hints?: string[] }): Promise<{ credited?: boolean; summary?: ScoreSummary | null }> {
   return apiFetch(`/api/exercise/${exerciseId}/override`, {
     method: "POST", errorMessage: "Failed to override",
-    body: { attempt_id: a.attemptId, results: a.results, attempt: a.attempt, duration_ms: a.durationMs, hint_used: a.hintUsed },
+    body: { attempt_id: a.attemptId, results: a.results, attempt: a.attempt, duration_ms: a.durationMs, hint_used: a.hintUsed, ...(a.hints ? { hints: a.hints } : {}) },
   });
 }
 

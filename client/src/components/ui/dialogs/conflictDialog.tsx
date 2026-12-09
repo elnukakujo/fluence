@@ -36,7 +36,7 @@ export default function ConflictDialog({
     });
 
     return createPortal(
-        <div className="fixed inset-0 z-50 flex flex-col gap-4 items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[var(--z-overlay)] flex flex-col gap-4 items-center justify-center bg-black/80 backdrop-blur-sm p-4">
             <div className="card max-w-lg w-full flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
                 <h3 className="text-lg font-semibold">
                     {t("thisEntityExists", { entityType: error.entityType })}

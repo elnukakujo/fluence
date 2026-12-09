@@ -105,12 +105,12 @@ describe("review card: draw-first calligraphy", () => {
         m.guidance = "guide";
         render(<ReviewFlashCard cards={[call(40)]} />);
         await m.onResult!({ similarity: 0.9, strokeOrderErrors: 0 });
-        expect(m.submitCalligraphyDrawing).toHaveBeenCalledWith("call_1", 0.9, 0, expect.any(Number), true);
+        expect(m.submitCalligraphyDrawing).toHaveBeenCalledWith("call_1", 0.9, 0, expect.any(Number), true, []);
     });
 
     it("without a guide the drawing is submitted unhinted", async () => {
         render(<ReviewFlashCard cards={[call(40)]} />);
         await m.onResult!({ similarity: 0.9, strokeOrderErrors: 0 });
-        expect(m.submitCalligraphyDrawing).toHaveBeenCalledWith("call_1", 0.9, 0, expect.any(Number), false);
+        expect(m.submitCalligraphyDrawing).toHaveBeenCalledWith("call_1", 0.9, 0, expect.any(Number), false, []);
     });
 });
