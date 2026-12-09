@@ -25,7 +25,7 @@ export function FormActions({ note, children, wide = false, testId, aboveNav = f
         <div data-testid={testId} className={`sticky mb-0 z-[var(--z-bar)] -mx-2 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-2 pt-3 backdrop-blur ${aboveNav ? "bottom-[calc(3.5rem+env(safe-area-inset-bottom))] pb-3 md:bottom-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]" : "bottom-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"}`}>
             {above}
             {note && <div className="min-w-0 text-sm text-muted">{note}</div>}
-            <div className={`flex gap-3 ${wide ? "w-full" : "ml-auto"}`}>{children}</div>
+            <div className={`flex gap-3 ${wide ? "w-full" : "ml-auto shrink-0"}`}>{children}</div>
         </div>
     );
 }
