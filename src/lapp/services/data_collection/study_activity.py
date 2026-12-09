@@ -72,7 +72,7 @@ class StudyActivity:
             id=db_manager.generate_new_id(model_class=ProgressTracking, session=session),
             user_id=user_id, language_id=language_id, element_id=answer.element_id, element_type=answer.element_type,
             element_status=answer.element_status, score_before=answer.score_before, score_after=answer.score_after,
-            result=answer.result, duration_ms=answer.duration_ms, hint_used=answer.hint_used, attempt_number=answer.attempt_number,
+            result=answer.result, duration_ms=answer.duration_ms, hint_used=answer.hint_used, hint_types=answer.hint_types, attempt_number=answer.attempt_number,
             daily_goal_reached_before=row.validated, difficulty_before=answer.difficulty_before, difficulty_after=answer.difficulty_after,
             session_id=review_session_id(), card_id=review_card_id() or answer.element_id)
         db_manager.insert(obj=entry, session=session, commit=False)
@@ -101,15 +101,18 @@ class StudyActivity:
 
     @staticmethod
     def _validate(user_id: str, language_id: str, row: LearnerDay, session: Session) -> bool:
-        """Mark the learner's day a streak day (once) and carry the length into the language rows and the logs."""
+        """Mark the learner's day a streak day (once) and carry the length into the language rows and the logs.
+
+        Lock order: daily_stats -> commitment_log -> learner_day, the order `record` writes them in. A request that took learner_day first
+        (the queue's `complete` while the last answer was still being written) deadlocked with it: Postgres killed one with a 500."""
         previous = day_row(user_id, row.day - timedelta(days=1), session)
-        row.validated = True
-        row.streak_length = previous.streak_length + 1 if previous and previous.validated else 1
-        session.flush()
-        daily_stats_service.mark_streak_day(user_id, language_id, row.day, row.streak_length, session=session)
+        length = previous.streak_length + 1 if previous and previous.validated else 1
+        daily_stats_service.mark_streak_day(user_id, language_id, row.day, length, session=session)
         for log in session.query(CommitmentLog).filter_by(user_id=user_id).all():     # longest streak is the learner's, not a language's
-            if row.streak_length > (log.longest_streak_ever or 0):
-                log.longest_streak_ever = row.streak_length
+            if length > (log.longest_streak_ever or 0):
+                log.longest_streak_ever = length
             log.streak_last_computed_at = datetime.now().isoformat()
+        session.flush()
+        row.validated, row.streak_length = True, length       # learner_day last (see the lock order above)
         session.flush()
         return True

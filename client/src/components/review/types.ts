@@ -49,7 +49,8 @@ export type RendererCtx<T extends SessionItem = SessionItem> = ShellState & Item
     editButton?: ReactNode;                           // the session's Edit (only once the card is answered), laid out next to Delete
     deleteButton?: ReactNode;                         // the session's Delete, for a renderer that lays it out itself (`whole`)
     item: T;
-    hintShown: boolean;           // the hint ladder is on screen (shell: tier set, card hidden, not drawing, no leech choice)
+    hintTray?: ReactNode;         // the hints taken, to render inside the card between the prompt and the answer area (RC-25); absent before the first hint
+    hintShown: boolean;           // the hint row is on screen (shell: tier set, card hidden, not drawing, no leech choice)
     reveal(): void;
     openPractice(): void;
     closePractice(): void;
@@ -61,11 +62,12 @@ export type RendererCtx<T extends SessionItem = SessionItem> = ShellState & Item
     grade(score: number, evidence?: Evidence): void;  // post the score (evidence defaults to self_grade) and mark the card graded
     elapsedMs(): number;                              // since the card was shown
     hintUsed: boolean;
+    hints: string[];                                  // the hint types taken, as the server names them (posted with the answer; the server caps)
     effectiveLevel: number;                           // hint level capped at 2
     setTyped(t: TypedState): void;
     setTypedPending(b: boolean): void;
     showAnswer(): void;                               // reveal without counting as a hint
-    drawingDone(r: { similarity: number; strokeOrderErrors: number }): void;
+    drawingDone(r: { similarity: number; strokeOrderErrors: number }, scored?: Record<string, number | string | boolean> | null): void;   // `scored` = the server's answer to the drawing, for the strip
     // exercises
     gaveUp: boolean;
     finished: boolean;

@@ -367,12 +367,10 @@
   "tipTitle": "Astuce",
   "tipSubtitle": "Ce sur quoi repose cet exercice",
   "tipLoading": "Chargement…",
-  "tipEmpty": "Rien n'est lié à cet exercice.",
   "tipVocabulary": "Vocabulaire",
   "tipCalligraphy": "Caractères",
   "hintTitle": "Indice",
-  "hintSubtitle": "Ce sur quoi repose cet exercice. Chaque étape abaisse la meilleure note possible.",
-  "hintMoreAvailable": "Appuyez encore sur Indice pour les mots et les caractères.",
+  "hintSubtitle": "La fiche de grammaire sur laquelle repose cet exercice.",
   "reviewAssociations": "Associations (vocabulaire, grammaire, calligraphie)",
   "reviewRedoGo": "Reconstruire"
 }

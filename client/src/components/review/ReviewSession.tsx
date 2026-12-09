@@ -16,10 +16,10 @@ import ReviewHeader from "@/components/elements/reviewHeader";
 import RecallGradeButtons from "@/components/ui/buttons/recallGradeButtons";
 import BackButton from "@/components/ui/buttons/backButton";
 import TierBadge from "@/components/elements/tierBadge";
-import HintLadder from "@/components/elements/hintLadder";
+import HintRow, { CardHintTray } from "@/components/elements/hintRow";
 import LeechPanel from "@/components/elements/leechPanel";
 import { pickReplacement } from "@/utils/replaceCard";
-import { suggestedGrade } from "@/utils/cardHints";
+import { hintCount, hintOptions, hintsToPost, suggestedGrade, type HintType } from "@/utils/cardHints";
 import { isExercise, rendererFor } from "./renderers";
 import { preloadAhead } from "@/lib/review/lookAhead";
 import { dropResume, syncResume } from "@/lib/review/resumeSync";
@@ -44,7 +44,9 @@ export function pileOf(ids: string[], queueLen: number, replaced: Record<string,
     return { card_ids: pile, queue_len: queueLen, done: done.map((d) => replaced[d]?.id ?? d) };
 }
 
-/** One review session over a queue of cards: header, progress, hint ladder, grading, next/finish, skips, spare replacement, leech panel, streak.
+const LOADING: ActionResult = { state: "loading", before: 0, after: 0, level: "learning", levelUp: false };
+
+/** One review session over a queue of cards: header, progress, hint menu, grading, next/finish, skips, spare replacement, leech panel, streak.
  *  What a card looks like is the renderer's (`rendererFor`); this shell never branches on the element type except for the spare mechanism (spares are exercises). */
 export default function ReviewSession({ items, options }: { items: SessionItem[]; options?: SessionOptions }) {
     const cards = items;
@@ -66,7 +68,9 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const [typedPending, setTypedPending] = useState(false);        // the result of a typed answer
     const [flipInstead, setFlipInstead] = useState<boolean>(false);
     const [choiceDone, setChoiceDone] = useState<boolean>(false);          // the leech "which one is it" step
-    const [hintLevel, setHintLevel] = useState<number>(0);   // hints taken from the ladder (0-2)
+    const [taken, setTaken] = useState<HintType[]>([]);   // the hint types taken on this card, in the order taken (RC-25)
+    const [assisted, setAssisted] = useState(false);          // a multiple-choice answer given with help counts as one hint
+    const hintLevel = hintCount(taken, assisted);
     const [flipMs, setFlipMs] = useState<number>(0);          // time from showing the card to flipping it
     const [showPractice, setShowPractice] = useState<boolean>(false);
     const [practiceResult, setPracticeResult] = useState<{ similarity: number; strokeOrderErrors: number } | null>(null);
@@ -86,7 +90,12 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const finish = () => {          // the queue's last card was answered: the day counts for the streak, once
         if (finishedRef.current || !languageId || options?.completeOnFinish === false) return;
         finishedRef.current = true;
-        completeReview(languageId, queue.length).then((r) => setStreak(r.just_validated ? r.streak : null)).catch(() => { finishedRef.current = false; });
+        const attempt = (n: number): Promise<void> => completeReview(languageId, queue.length).then((r) => setStreak(r.just_validated ? r.streak : null)).catch((e) => {
+            console.error("Completing the review failed", e);     // never swallowed
+            if (n < 3) return new Promise((r) => setTimeout(r, 800 * n)).then(() => attempt(n + 1));      // a server error must not cost the learner the streak day (the call is idempotent)
+            finishedRef.current = false;                          // gave up: the next render tries once more
+        });
+        attempt(1);
     };
     const againHref = typeof window !== "undefined" ? window.location.pathname + window.location.search : undefined;   // the same queue page, reloaded: a fresh queue
     const last = remaining.length === 1;
@@ -110,6 +119,8 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
 
     useEffect(() => { preloadAhead(queue, queue.findIndex((c) => c === slot)); }, [slot]);       // the next two cards' strokes and audio load while this one is worked on
     const renderer = card ? rendererFor(card) : null;
+    const liveId = useRef<string | undefined>(undefined);
+    liveId.current = card?.id;       // what is on screen now: a late answer for a card the learner left is dropped
     const autoDraw = !!card && !!renderer?.opensDrawing?.(card);
 
     useEffect(() => {
@@ -117,7 +128,8 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
         setHintUsed(false);
         setHiddenTranslation(true);
         setGraded(false);
-        setHintLevel(0);
+        setTaken([]);
+        setAssisted(false);
         setFlipMs(0);
         setTyped(null);
         setFlipInstead(false);
@@ -145,11 +157,19 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
 
     const handleGrade = (score: number, evidence: Evidence = "self_grade") => {
         setGraded(true);
+        setResult(LOADING);        // the strip says "Updating your score…" at once; Next stays enabled
         const side = renderer.scoreSide?.(card);
         const shownId = card.id;
-        Promise.resolve(updateScoreById(card.id, { similarity: score, skill: skillFor(card.id, side), evidence, durationMs: Math.round(performance.now() - startTimeRef.current), hintUsed, side }))
-            .then((r) => { if (r && typeof r.score_after === "number" && shownId === card.id) setResult({ before: r.score_before ?? 0, after: r.score_after, level: r.level_after ?? "learning", levelUp: r.level_before !== r.level_after && ["known", "mastered"].includes(r.level_after), capped: !!r.capped }); })
-            .catch(() => undefined);
+        const hints = hintsToPost(taken, assisted);      // the server applies the cap from these types; a plain flip posts []
+        Promise.resolve(updateScoreById(card.id, { similarity: score, skill: skillFor(card.id, side), evidence, durationMs: Math.round(performance.now() - startTimeRef.current), hintUsed, hints, side }))
+            .then((r) => showScore(shownId, r, hints.length))
+            .catch(() => showScore(shownId, null, 0));
+    };
+    const showScore = (shownId: string | undefined, r: Record<string, number | string | boolean> | null | undefined, hintCount: number) => {
+        if (shownId !== liveId.current) return;      // the learner moved on: this card's strip is never shown, the server kept the score
+        setResult(r && typeof r.score_after === "number"
+            ? { before: Number(r.score_before ?? 0), after: r.score_after, level: String(r.level_after ?? "learning"), levelUp: r.level_before !== r.level_after && ["known", "mastered"].includes(String(r.level_after)), capped: !!r.capped, hintCapped: !!r.hint_capped, hintCount }
+            : { ...LOADING, state: "failed" });
     };
 
     const reveal = () => {
@@ -183,10 +203,13 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const state: ShellState = { hiddenTranslation, graded, hintLevel, showPractice, practiceResult, typed, typedPending, flipInstead, choiceDone, cantHear };
     const view = renderer.view(card, state);
     const effectiveLevel = Math.min(2, hintLevel);
+    const hintOpts = "word" in card || "character" in card ? hintOptions(card as Vocabulary | Calligraphy, { detail: view.showDetail, example: !!view.example }) : [];
+    const takeHint = (type: HintType) => { setTaken((l) => (l.includes(type) ? l : [...l, type])); setHintUsed(true); };
+    const hintTray = taken.length > 0 && hiddenTranslation && !graded ? <CardHintTray taken={taken} options={hintOpts} newest={taken[taken.length - 1]} /> : null;
     const hintShown = !!view.tier && hiddenTranslation && !showPractice && !view.choiceActive;
     const pickChoice = (correct: boolean) => {
         setChoiceDone(true);
-        if (correct) { setHintLevel((l) => Math.max(l, 1)); setHintUsed(true); }       // assisted: the best grade is limited
+        if (correct) { setAssisted(true); setHintUsed(true); }       // assisted: the best grade is limited
         else { setHiddenTranslation(false); handleGrade(0, "multiple_choice"); }
     };
 
@@ -199,8 +222,8 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
 
 
     const ctx: RendererCtx = {
-        ...state, ...view, hintShown, item: card, languageId, deleteButton, editButton,
-        reveal, pickChoice, effectiveLevel, hintUsed,
+        ...state, ...view, hintShown, hintTray, item: card, languageId, deleteButton, editButton,
+        reveal, pickChoice, effectiveLevel, hintUsed, hints: hintsToPost(taken, assisted),
         openPractice: () => setShowPractice(true),
         closePractice: () => setShowPractice(false),
         cantHearCard: () => setCantHear(true),
@@ -209,7 +232,7 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
         elapsedMs: () => Math.round(performance.now() - startTimeRef.current),
         setTyped, setTypedPending,
         showAnswer: () => setHiddenTranslation(false),
-        drawingDone: (r) => { setPracticeResult(r); setGraded(true); setShowPractice(false); setHiddenTranslation(false); },   // after a drawing the card shows everything, not its front
+        drawingDone: (r, scored) => { setPracticeResult(r); setGraded(true); showScore(card.id, scored, taken.length); setShowPractice(false); setHiddenTranslation(false); },   // after a drawing the card shows everything, not its front
         gaveUp: gaveUpId === card.id,
         finished: finishedId === card.id,
         isLast: remaining.length <= 1,
@@ -256,8 +279,7 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
                     {renderer.pre?.(ctx)}
                     <div className="flex flex-col gap-2">
                         {hintShown && (
-                            <HintLadder card={card as Vocabulary | Calligraphy} level={hintLevel} shown={{ detail: view.showDetail, example: !!view.example }}
-                                onHint={() => { setHintLevel((l) => l + 1); setHintUsed(true); }} trailing={deleteButton}>{renderer.hintExtra?.(ctx)}</HintLadder>
+                            <HintRow options={hintOpts} taken={taken} count={hintLevel} lastTaken={taken[taken.length - 1]} onPick={takeHint} trailing={deleteButton}>{renderer.hintExtra?.(ctx)}</HintRow>
                         )}
                         {renderer.body?.(ctx)}
                     </div>

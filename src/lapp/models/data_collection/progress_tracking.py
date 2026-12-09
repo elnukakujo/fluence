@@ -14,6 +14,7 @@ class ProgressTracking(BaseDataCollectionModel):
     result = Column(Boolean, nullable=False)
     duration_ms = Column(Float, nullable=False)
     hint_used = Column(Boolean, nullable=True)
+    hint_types = Column(String, nullable=True)      # comma-separated hint types taken (RC-25); NULL = not recorded (old rows, old clients)
     attempt_number = Column(Integer, nullable=True)
     daily_goal_reached_before = Column(Boolean, nullable=True)     # the learner's day was already validated when this answer came in (was `session_completed`)
     skill = Column(String, nullable=True)

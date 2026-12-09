@@ -14,6 +14,7 @@ import ElementMediaCard from "@/components/elements/elementMediaCard";
 import MissingContentNotice from "./missingContentNotice";
 import { CheckButton } from "./evaluatedFrame";
 import FeedbackNote from "./feedbackNote";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 export default function TypeInTheBlankExercise({ exercise, onFinished }: Omit<ExerciseRunnerProps, "gaveUp">) {
     const t = useTranslations("exercises");
@@ -111,13 +112,14 @@ export default function TypeInTheBlankExercise({ exercise, onFinished }: Omit<Ex
                 </section>
             )}
             <ElementMediaCard element={exercise}/>
+            <HintSlot />
 
             <div className="index-divider flex flex-row flex-wrap items-center">
                 {renderSegments()}
             </div>
 
             {!correct && attempts < 3 && (
-                <CheckButton label={t("checkAnswers")} loading={isLoading} />
+                <CheckRow><CheckButton label={t("checkAnswers")} loading={isLoading} /></CheckRow>
             )}
 
             {hasFeedback && (

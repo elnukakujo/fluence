@@ -14,6 +14,7 @@ import { getExerciseLevel } from "@/utils/speech_levels";
 
 import dynamic from 'next/dynamic';
 import Spinner from "@/components/ui/spinner";
+import { HintSlot } from "./hintSlot";
 const AudioRecorder = dynamic(() => import('@/components/media/audioRecorder'), { ssr: false });
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -344,6 +345,8 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
                     ))}
                 </section>
             )}
+
+            <HintSlot />
 
             <section className="index-divider flex flex-col gap-3">
                 {conversation.lines.map((line, idx) => {

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import shuffle from 'lodash/shuffle';
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import MissingContentNotice from "./missingContentNotice";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<ExerciseRunnerProps, "gaveUp">) {
     const t = useTranslations("exercises");
@@ -110,6 +111,7 @@ export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<
                 </section>
             )}
             <ElementMediaCard element={exercise}/>
+            <HintSlot />
 
             {wordBank && <section className="index-divider">
                 <h3>{t("wordBank")}</h3>
@@ -132,12 +134,14 @@ export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<
             </div>
 
             {!correct && attempts < 3 && (
-                <button
-                    type="submit"
-                    className="btn btn-primary"
-                >
-                    <p>{t("checkAnswers")}</p>
-                </button>
+                <CheckRow>
+                    <button
+                        type="submit"
+                        className="btn btn-primary"
+                    >
+                        <p>{t("checkAnswers")}</p>
+                    </button>
+                </CheckRow>
             )}
 
             {attempts > 0 && (

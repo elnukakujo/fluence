@@ -9,7 +9,6 @@ import WordCard from "@/components/elements/wordCard";
 import SentenceCard from "@/components/elements/sentenceCard";
 import TypeAnswer from "@/components/elements/typeAnswer";
 import LeechChoice from "@/components/elements/leechChoice";
-import { HINT_CAPS } from "@/utils/cardHints";
 import { scaffoldsFor, tierOf } from "@/utils/cardTier";
 import { isListenFirst } from "@/utils/listenFirst";
 import { blankQuality, gradeForTyped, matchesAnswer } from "@/utils/typedAnswer";
@@ -34,7 +33,7 @@ async function answerTyped(c: RendererCtx<Vocabulary>, value: string | null) {
     }
     c.setTyped({ correct, diff: grade > 0 ? diff : undefined });
     c.showAnswer();
-    c.grade(Math.min(grade, HINT_CAPS[c.effectiveLevel]), "typed");
+    c.grade(grade, "typed");      // the true grade: the server lowers it by the hints taken
 }
 
 function Choice({ c }: { c: RendererCtx<Vocabulary> }) {
@@ -52,6 +51,7 @@ function Typed({ c }: { c: RendererCtx<Vocabulary> }) {
     return (
         <section className="flex flex-col gap-3">
             <WordCard word={word} hiddenTranslation={c.hiddenTranslation} hiddenAdditionalInformations={false} reverse showPhonetic={c.showDetail} />
+            {c.hiddenTranslation && c.hintTray}
             {c.hiddenTranslation ? (
                 <TypeAnswer pending={c.typedPending} onSubmit={(v) => answerTyped(c, v)} onGiveUp={() => answerTyped(c, null)} onFlip={c.flipInsteadOfTyping} />
             ) : typed && (
@@ -70,6 +70,11 @@ function Typed({ c }: { c: RendererCtx<Vocabulary> }) {
     );
 }
 
+/** The hint tray inside the card's front: taps and keys in it must not flip the card (like the audio clip). */
+function CardTray({ c }: { c: RendererCtx<Vocabulary> }) {
+    return c.hintTray ? <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{c.hintTray}</div> : null;
+}
+
 function Front({ c }: { c: RendererCtx<Vocabulary> }) {
     const t = useTranslations("elements");
     const { item } = c;
@@ -77,9 +82,11 @@ function Front({ c }: { c: RendererCtx<Vocabulary> }) {
         <p className="text-center text-lg font-medium">{t("listenPrompt")}</p>
         {/* on the card, front side only (the back side asks for the word, the clip would give it away); playing must not flip the card */}
         <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}><AudioPlayer src={PUBLIC_BASE_URL + item.word.audio_files![0]} /></div>
+        <CardTray c={c} />
     </> : <>
         <WordCard word={item.word} hiddenTranslation={true} hiddenAdditionalInformations={false} reverse={item.side === "back"} showPhonetic={c.showDetail} />
         {c.example !== undefined && <SentenceCard sentence={c.example as Parameters<typeof SentenceCard>[0]["sentence"]} hiddenTranslation={true} />}
+        <CardTray c={c} />
     </>;
 }
 

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 import logging
 
-from flask import g, has_request_context
+from flask import g, has_request_context, request
 
 from ...core.database import db_manager, transactional, resolve_related
 from ...models.features import Exercise
@@ -15,12 +15,14 @@ from ...models.system_data import Tag, Source, Score, OverrideFlag
 from statistics import mean
 
 from ...utils.element_kinds import kind_of
-from ...utils.scoring import CORRECT_AT, level_for
+from ...utils.learner_clock import learner_today
+from ...utils.scoring import CORRECT_AT, DAY_GAIN_CAP, hint_cap, hint_steps, hint_types, level_for
 from ..containers import LessonService
 from ..data_collection.study_activity import StudyActivity
 from ..system_data import ScoreService
 from .calligraphy import CalligraphyService
 from .grammar import GrammarService
+from .study_goal import StudyGoalService
 from .vocabulary import VocabularyService
 from ..exercises.credit import group_results
 
@@ -290,6 +292,7 @@ class ExerciseService:
         duration_ms: float,
         session: Optional[Session] = None,
         hint_used: bool = False,
+        hints: Optional[list[str]] = None,
         attempt_number: Optional[int] = None,
         user_id: Optional[str] = None,
         evidence_type: str = "typed",
@@ -316,6 +319,7 @@ class ExerciseService:
                 result=updated.score >= previous_score,
                 duration_ms=duration_ms,
                 hint_used=hint_used,
+                hint_types=hint_types(hints),
                 attempt_number=attempt_number,
             ),
             session=session,
@@ -325,12 +329,14 @@ class ExerciseService:
 
     @transactional
     def credit(self, ex_id: str, results: list[dict], user_id: str, duration_ms: float, hint_used: bool = False,
-               attempt: int = 1, session: Optional[Session] = None) -> dict | None:
+               attempt: int = 1, hints: Optional[list[str]] = None, session: Optional[Session] = None) -> dict | None:
         """Credit each linked element from its own blanks / pairs, once per (element, skill) at the average quality.
         Only called for the final attempt. The exercise's own row gets the mean of every result.
         Returns {correct, total, summary}, None if the exercise is missing; ValueError for an element it is not linked to.
         `summary` is what the answer did, for the bar under the card: the mean score before and after over the linked elements it credited
-        (the exercise's own row when it links none), the level of that mean, and whether one of them crossed up into known / mastered."""
+        (the exercise's own row when it links none), the level of that mean, whether one of them crossed up into known / mastered, and `parts`:
+        one entry per credited element (its own change, and whether a hint lowered it, RC-25). `hints` = the hint types taken (`vocabulary`,
+        `grammar`, `calligraphy`, `any`): each result is capped by its own element's kind before the average, the other kinds keep their credit."""
         exercise = self.get_by_id(ex_id, session=session)
         if not exercise:
             return None
@@ -342,46 +348,67 @@ class ExerciseService:
             g.review_card_id = ex_id             # every row this exercise writes is one card (ST-9)
         started = datetime.now()
         try:
-            self._credit_results(ex_id, results, linked, user_id, duration_ms, hint_used, attempt, session)
+            lowered = self._credit_results(ex_id, results, linked, user_id, duration_ms, hint_used, hints or [], attempt, session)
         finally:
             if has_request_context():
                 g.review_card_id = None
         return {"correct": sum(r["quality"] >= CORRECT_AT for r in results), "total": len(results),
-                "summary": self._summary(ex_id, user_id, started, session)}
+                "summary": self._summary(ex_id, user_id, started, list(linked), lowered, session)}
 
     @staticmethod
-    def _summary(ex_id: str, user_id: str, since: datetime, session: Session) -> dict | None:
+    def _summary(ex_id: str, user_id: str, since: datetime, link_order: list[str], lowered: set[str], session: Session) -> dict | None:
         """The rows this credit wrote (one card, ST-9): the same parts the session summary averages."""
         session.flush()
         rows = session.query(ProgressTracking).filter(ProgressTracking.user_id == user_id, ProgressTracking.card_id == ex_id,
                                                       ProgressTracking.created_at >= since).all()
-        parts = [r for r in rows if r.element_type != "exercise"] or rows
+        credited = sorted((r for r in rows if r.element_type != "exercise"), key=lambda r: link_order.index(r.element_id))
+        parts = credited or rows
         if not parts:
             return None
         before, after = mean(r.score_before for r in parts), mean(r.score_after for r in parts)
         return {"before": before, "after": after, "level": level_for(after),
-                "level_up": any(level_for(r.score_after) != level_for(r.score_before) and level_for(r.score_after) != "learning" for r in parts)}
+                "level_up": any(level_for(r.score_after) != level_for(r.score_before) and level_for(r.score_after) != "learning" for r in parts),
+                "parts": [ExerciseService._part(r, user_id, r.element_id in lowered, session) for r in credited]}
 
-    def _credit_results(self, ex_id, results, linked, user_id, duration_ms, hint_used, attempt, session) -> None:
-        for (element_id, skill), (quality, evidence) in group_results(results).items():
+    @staticmethod
+    def _part(row: ProgressTracking, user_id: str, hint_capped: bool, session: Session) -> dict:
+        """One credited element for the bar's details: what it was and how it moved. `capped` = nothing gained because it earned the day's limit already."""
+        today = learner_today(request.headers.get("X-Timezone") if has_request_context() else None)
+        held = session.query(Score).filter(Score.user_id == user_id, Score.element_id.like(f"{row.element_id}%"), Score.day_date == today,
+                                           Score.day_gain >= DAY_GAIN_CAP).first()
+        return {"element_id": row.element_id, "kind": row.element_type, "label": StudyGoalService._describe(row.element_id, session)[0],
+                "before": row.score_before, "after": row.score_after, "level_before": level_for(row.score_before), "level_after": level_for(row.score_after),
+                "capped": bool(held and row.score_after <= row.score_before), "hint_capped": hint_capped}
+
+    def _credit_results(self, ex_id, results, linked, user_id, duration_ms, hint_used, hints, attempt, session) -> set[str]:
+        """Returns the ids of the elements whose credit a hint lowered. Each result is capped by its own kind BEFORE the per-element average
+        (capping the mean would let a half-right answer lose nothing); the linked service caps again with the same list (a `min`, so once)."""
+        lowered, capped = set(), []
+        for r in results:
+            q = min(r["quality"], hint_cap(hint_steps(kind_of(r["element_id"]).name, hints)))
+            if q < r["quality"]:
+                lowered.add(r["element_id"])
+            capped.append({**r, "quality": q})
+        for (element_id, skill), (quality, evidence) in group_results(capped).items():
             if element_id != ex_id:
                 # a vocabulary takes the skill of the exercise type (the client sends it, RD-126); a grammar takes exercise credit on its own "practice" row (SC-30)
                 face_skill = "practice" if kind_of(element_id).name == "Grammar" else skill
-                linked[element_id].update_score(element_id, score=quality, duration_ms=duration_ms, hint_used=hint_used,
+                linked[element_id].update_score(element_id, score=quality, duration_ms=duration_ms, hint_used=hint_used, hints=hints,
                                                 user_id=user_id, skill=face_skill, evidence_type=evidence, session=session)
-        self.update_score(ex_id, mean(r["quality"] for r in results), duration_ms, hint_used=hint_used, attempt_number=attempt,
+        self.update_score(ex_id, mean(r["quality"] for r in capped), duration_ms, hint_used=hint_used, hints=hints, attempt_number=attempt,
                           user_id=user_id, evidence_type=results[0]["evidence_type"], session=session)
+        return lowered
 
     @transactional
     def override(self, ex_id: str, user_id: str, attempt_id: str, results: list[dict], duration_ms: float,
-                 hint_used: bool = False, attempt: int = 1, session: Optional[Session] = None) -> dict | None:
-        """The learner says a wrong answer was right: credit the results that fell short at full quality, once per attempt.
+                 hint_used: bool = False, attempt: int = 1, hints: Optional[list[str]] = None, session: Optional[Session] = None) -> dict | None:
+        """The learner says a wrong answer was right: credit the results that fell short at full quality (hints still cap each kind), once per attempt.
         Nothing is credited when every result was already right or the attempt was overridden before; a score never goes down."""
         wrong = [{**r, "quality": 1.0} for r in results if r["quality"] < CORRECT_AT]
         seen = session.query(OverrideFlag).filter_by(user_id=user_id, exercise_id=ex_id, attempt_id=attempt_id).first()
         if not wrong or seen:
             return {"credited": False}
-        counts = self.credit(ex_id, wrong, user_id, duration_ms, hint_used, attempt, session=session)
+        counts = self.credit(ex_id, wrong, user_id, duration_ms, hint_used, attempt, hints=hints, session=session)
         if counts is None:
             return None
         session.add(OverrideFlag(id=db_manager.generate_new_id(OverrideFlag, session=session),

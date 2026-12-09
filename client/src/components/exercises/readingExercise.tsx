@@ -9,6 +9,7 @@ import Exercise from "@/interface/features/Exercise";
 import { creditExercise } from "./creditExercise";
 import { useLineAudio } from "./lineAudio";
 import LineAudioButton, { ICON_BTN } from "./lineAudioButton";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 type ReadingContent = { speakers: { id: string; name: string }[]; lines: { speakerId: string; text: string; translation?: string | null; audioIndex: number | null }[] };
 
@@ -37,6 +38,7 @@ export default function ReadingExercise({ exercise, onFinished }: Omit<ExerciseR
         <div className="card flex flex-col space-y-4">
             {exercise.question && <h3>{exercise.question}</h3>}
             {exercise.text_support?.trim() && <Markdown>{exercise.text_support}</Markdown>}
+            <HintSlot />
             <ol className="flex flex-col gap-3 list-none pl-0">
                 {content.lines.map((line, i) => (
                     <li key={i} className="flex flex-col gap-1">
@@ -58,7 +60,7 @@ export default function ReadingExercise({ exercise, onFinished }: Omit<ExerciseR
                 ))}
             </ol>
             {!done
-                ? <button type="button" className="btn btn-primary self-end" onClick={finish}>{t("readingDone")}</button>
+                ? <CheckRow className="items-end"><button type="button" className="btn btn-primary" onClick={finish}>{t("readingDone")}</button></CheckRow>
                 : <p className="text-success self-end">{t("readingDoneMessage")}</p>}
             {audio.toast}
         </div>

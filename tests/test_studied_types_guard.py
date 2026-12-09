@@ -38,6 +38,7 @@ ALLOWED = {
     "tasks/media_cleanup.py": "files of all data, studied or not",
     "utils/element_kinds.py": "id prefix lookup",
     "utils/resolve_orm_table.py": "table lookup",
+    "utils/scoring.py": "the hint table: which hint lowers which kind of credit (RC-25), lists no elements",
 }
 
 

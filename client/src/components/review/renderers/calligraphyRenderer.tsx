@@ -15,7 +15,7 @@ const tierFor = (item: Calligraphy) => tierOf(item as unknown as Parameters<type
 
 function PracticeButton({ c }: { c: RendererCtx<Calligraphy> }) {
     const tCal = useTranslations("calligraphy");
-    return <button type="button" className="btn btn-secondary btn-sm min-h-11 inline-flex items-center gap-1.5" onClick={c.openPractice}><PenLine size={14} aria-hidden />{tCal("practiceButton")}</button>;
+    return <button type="button" className="btn btn-secondary btn-sm min-h-11 inline-flex items-center gap-1.5" aria-label={tCal("practiceButton")} title={tCal("practiceButton")} onClick={c.openPractice}><PenLine size={14} aria-hidden /><span className="hidden sm:inline">{tCal("practiceButton")}</span></button>;   {/* icon-only on a phone: Hint, Practice, Edit and Delete fit one line */}
 }
 
 function PracticeResult({ r }: { r: { similarity: number; strokeOrderErrors: number } }) {
@@ -52,6 +52,7 @@ function Front({ c }: { c: RendererCtx<Calligraphy> }) {
         <>
             <h3 className="font-serif">{t("characterHeading")}</h3>
             <CharacterCard review character={c.item.character} hiddenTranslation={true} hiddenAdditionalInformations={c.showDetail} />
+            {c.hintTray && <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{c.hintTray}</div>}
         </>
     );
 }
@@ -68,12 +69,13 @@ export const calligraphyRenderer: ItemRenderer<Calligraphy> = {
     actions: (c) => (!c.showPractice && !c.hintShown ? <PracticeButton c={c} /> : null),     // in the row of Edit and Delete
     pre: (c) => (c.practiceResult ? <PracticeResult r={c.practiceResult} /> : null),
     hintExtra: (c) => <PracticeButton c={c} />,
-    body: (c) => c.showPractice ? (
+    body: (c) => c.showPractice ? (<>
+        {c.hintTray}
         <CalligraphyPracticeCanvas key={c.item.id} character={c.item.character.character ?? ""} tier={c.tier!}
             onResult={async (r) => {
                 try {
-                    await submitCalligraphyDrawing(c.item.id!, r.similarity, r.strokeOrderErrors, c.elapsedMs(), c.hintUsed || guidanceFor(c.tier!) !== "none");   // a shown guide counts as a hint
-                    c.drawingDone(r);
+                    const scored = await submitCalligraphyDrawing(c.item.id!, r.similarity, r.strokeOrderErrors, c.elapsedMs(), c.hintUsed || guidanceFor(c.tier!) !== "none", c.hints);   // a shown guide is a stored flag, not a hint type: it costs nothing
+                    c.drawingDone(r, scored);
                 } catch (e) {
                     console.error("Failed to submit drawing", e);
                 }
@@ -81,7 +83,7 @@ export const calligraphyRenderer: ItemRenderer<Calligraphy> = {
             info={c.tier === "learning"
                 ? <CharacterCard review character={c.item.character} hiddenTranslation={false} hiddenAdditionalInformations={false} />
                 : <CharacterStructure tiles keyRadical={c.item.character.key_radical} components={c.item.character.component_refs} />} />
-    ) : (
+    </>) : (
         <FlipCard hidden={c.hiddenTranslation} onReveal={c.reveal}
             front={<Front c={c} />}
             back={<CharacterCard review character={c.item.character} hiddenTranslation={false} hiddenAdditionalInformations={false} />} />

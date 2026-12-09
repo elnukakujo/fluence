@@ -38,7 +38,33 @@ CORRECT_AT = 0.5
 # TODO(owner): smallest stability after repeated wrong answers (÷2 each time); never reaches 0.
 MIN_STABILITY_DAYS = 0.5
 
+# Hints (hint-choice, round 4). TODO(user): the cap values are stand-ins, `hints.caps` = best quality after 0 / 1 / 2+ hint steps.
+HINT_CAPS = _SHARED["hints"]["caps"]
+# What each element kind can be given on a card, by API name; a grammar card has no hint menu yet.
+CARD_HINTS = {"Vocabulary": ("shape", "phonetic", "example", "word_type"), "Calligraphy": ("strokes", "phonetic", "shape_meaning"), "Grammar": ()}
+# What an exercise hint concerns: its API name -> the element kind whose credit it lowers (the related-characters hint credits calligraphy, characters are components).
+EXERCISE_HINTS = {"vocabulary": "Vocabulary", "grammar": "Grammar", "calligraphy": "Calligraphy"}
+# (element kind, hint type) -> that hint lowers that kind's credit. Today every card hint falls on the answered face's skill (TODO(user): a
+# pronunciation or listening skill would take the phonetic entries); "any" (an assisted multiple-choice answer, a legacy body) is every kind.
+HINT_AFFECTS = frozenset({(k, t) for k, ts in CARD_HINTS.items() for t in ts} | {(k, t) for t, k in EXERCISE_HINTS.items()})
+ANY_HINT = "any"
+
 Level = Literal["learning", "known", "mastered"]
+
+
+def hint_steps(kind: str, hints) -> int:
+    """How many hint steps lower `kind`'s credit: one per different hint type that concerns it (`any` counts once, for every kind)."""
+    return sum(t == ANY_HINT and kind in CARD_HINTS or (kind, t) in HINT_AFFECTS for t in set(hints or ()))
+
+
+def hint_types(hints) -> str | None:
+    """What `progress_tracking.hint_types` stores: the list as text, `""` for no hint, None when the client sent no list."""
+    return None if hints is None else ",".join(hints)
+
+
+def hint_cap(steps: int) -> float:
+    """Best quality an answer can earn after `steps` hint steps; the last cap holds for more."""
+    return HINT_CAPS[min(max(steps, 0), len(HINT_CAPS) - 1)]
 
 
 @dataclass(frozen=True)

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useAttemptScoring } from "./useAttemptScoring";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import MissingContentNotice from "./missingContentNotice";
+import { HintSlot, CheckRow } from "./hintSlot";
 
 export default function QuizzExercise({ exercise, onFinished }: Omit<ExerciseRunnerProps, "gaveUp">) {
     const t = useTranslations("exercises");
@@ -47,6 +48,7 @@ export default function QuizzExercise({ exercise, onFinished }: Omit<ExerciseRun
                 </section>
             )}
             <ElementMediaCard element={exercise} />
+            <HintSlot />
 
             {!hasFeedback && (
                 <section className="index-divider flex flex-col space-y-4">
@@ -62,14 +64,16 @@ export default function QuizzExercise({ exercise, onFinished }: Omit<ExerciseRun
                             </button>
                         ))}
                     </div>
-                    <button
-                        type="button"
-                        onClick={handleSubmit}
-                        className="btn btn-primary w-fit"
-                        disabled={selected.length === 0}
-                    >
-                        {t("checkAnswer")}
-                    </button>
+                    <CheckRow>
+                        <button
+                            type="button"
+                            onClick={handleSubmit}
+                            className="btn btn-primary w-fit"
+                            disabled={selected.length === 0}
+                        >
+                            {t("checkAnswer")}
+                        </button>
+                    </CheckRow>
                 </section>
             )}
 

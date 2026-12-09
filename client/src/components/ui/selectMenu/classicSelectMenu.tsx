@@ -227,7 +227,7 @@ export default function ClassicSelectMenu({
       {/* Dropdown */}
       {isOpen && (
         <div ref={listRef} id={listId} role="listbox" aria-multiselectable={multiple} aria-label={label ?? ariaLabel}
-          className={`card absolute top-full z-[70] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md ${popupEnd ? "right-0 w-60 max-w-[calc(100vw-1rem)]" : "left-0 right-0"}`}>
+          className={`card absolute top-full z-[var(--z-select)] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md ${popupEnd ? "right-0 w-60 max-w-[calc(100vw-1rem)]" : "left-0 right-0"}`}>
           {visible.flat.length === 0 && !canCreate ? (
             <EmptyState className="px-3 py-2 text-sm">{t("noMatchingOptions")}</EmptyState>
           ) : (
