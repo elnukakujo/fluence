@@ -11,7 +11,7 @@ import PracticeHeatmap, { DEFAULT_BANDS } from "./practiceHeatmap";
 
 const summary = { id: "lang_1", name: "Japanese", levels: { learning: 3, known: 2, mastered: 1 }, fading: 2, coverage: 0.5, mean_seen: 71.4, due: 12, due_minutes: 9, minutes_today: 4 };
 const stats = (over: Partial<HomeStats> = {}): HomeStats => ({
-  streak: 5, today: { answers: 7, min: 20, validated: false }, languages: [summary], weeks: [], heatmap_bands: [4, 14, 29], week_delta: 0, ...over });
+  streak: 5, today: { answers: 7, min: 20, validated: false, date: "2026-12-09" }, languages: [summary], weeks: [], heatmap_bands: [4, 14, 29], week_delta: 0, ...over });
 
 describe("home stats", () => {
   it("the level bar writes the counts out, not only colours", () => {

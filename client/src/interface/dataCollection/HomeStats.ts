@@ -14,7 +14,7 @@ export type LanguageSummary = {
 
 type HomeStats = {
   streak: number;
-  today: { answers: number; min: number; validated: boolean };
+  today: { answers: number; min: number; validated: boolean; /** The day the streak counts (the learner's zone, from the server): the heatmap's "today". */ date: string };
   languages: LanguageSummary[];
   weeks: { week_start: string; answers: number }[];
   /** Upper edges of heatmap bands 1..3 (band 4 is above); relative to the learner's median busy day. */

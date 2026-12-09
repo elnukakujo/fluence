@@ -14,7 +14,7 @@ export async function HomeGridAsync({ stats, history, title }: { stats: Promise<
 	return (
 		<div className="dash-grid">
 			<div className="dash-main"><AvailableLanguages summaries={s?.languages} title={title} /></div>
-			<aside className="dash-aside"><PracticeHeatmap history={history} bands={s?.heatmap_bands} weekDelta={s?.week_delta} /></aside>
+			<aside className="dash-aside"><PracticeHeatmap history={history} bands={s?.heatmap_bands} weekDelta={s?.week_delta} today={s?.today.date} /></aside>
 		</div>
 	);
 }

@@ -109,3 +109,12 @@ def test_no_statement_ships_an_id_per_bind_parameter(db):
     finally:
         event.remove(db.engine, "before_cursor_execute", watch)
     assert widest[0] <= 50, f"a statement carried {widest[0]} bind parameters"
+
+
+def test_headline_carries_the_server_date_the_streak_uses(db):
+    """The heatmap's "today" cell is this date, not the browser's: near midnight or travelling they could differ (owner, 2026-12-09)."""
+    with db.session_scope() as s:
+        db.insert(User(id=U, username="a", email="a@x.com"), session=s, commit=False)
+    for tz in ("UTC", "Pacific/Kiritimati", "Etc/GMT+12"):
+        assert home_stats.headline(U, tz)["today"]["date"] == learner_today(tz).isoformat()
+        assert home_stats.home(U, tz)["today"]["date"] == learner_today(tz).isoformat()
