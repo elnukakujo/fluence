@@ -96,6 +96,7 @@ export default function PracticeHeatmap({ history, bands = DEFAULT_BANDS, weekDe
             </div>
             <ClassicSelectMenu
                 ariaLabel={t("periodLabel")}
+                className="w-full"
                 options={options}
                 groups={[{ label: t("periodRolling"), options: [...ROLLING] }, { label: t("periodYears"), options: years }]}
                 selectedOption={period}
