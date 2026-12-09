@@ -28,7 +28,7 @@ export function useLineAudio(exercise: Exercise) {
     }, [files]);
 
     const toast = warning
-        ? <p role="alert" className="bulk-toast bulk-toast-warn fixed bottom-6 left-1/2 z-50 -translate-x-1/2">{warning}</p>
+        ? <p role="alert" className="bulk-toast bulk-toast-warn fixed bottom-6 left-1/2 z-[var(--z-toast)] -translate-x-1/2">{warning}</p>
         : null;
     return { play, hasAudio, toast };
 }

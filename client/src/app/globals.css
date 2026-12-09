@@ -17,6 +17,8 @@
   --badge: #9a4d1b;         /* fill behind white badge numbers */
 
   --success: #5c7a3f;
+  --success-text: #46642f;   /* success used as text: 4.5:1 on background and surface (--success is 4.25:1) */
+  --z-pop: 30; --z-bar: 60; --z-select: 70; --z-overlay: 100; --z-toast: 110;   /* the one layer scale (ui-components.md) */
   --warning: #b6822f;
   --danger: #b5402e;
   --danger-hover: #96331f;
@@ -43,6 +45,7 @@
   --color-badge: var(--badge);
 
   --color-success: var(--success);
+  --color-success-text: var(--success-text);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
@@ -63,6 +66,7 @@
     --border: #3c3324;
     --accent-soft: #3a2c1e;
     --accent-text: #eba172;
+    --success-text: #8fb572;
     --badge: #a4551f;
     --shadow-card: 0 2px 10px rgb(0 0 0 / 0.35);
   }
@@ -85,6 +89,7 @@
   --border: #3c3324;
   --accent-soft: #3a2c1e;
   --accent-text: #eba172;
+  --success-text: #8fb572;
   --badge: #a4551f;
   --shadow-card: 0 2px 10px rgb(0 0 0 / 0.35);
 }
@@ -248,7 +253,7 @@
   .dialog-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-overlay);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -906,7 +911,7 @@
   .imageviewer-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: var(--z-overlay);
     background: rgb(27 21 14 / 0.85);
     display: flex;
     align-items: center;
