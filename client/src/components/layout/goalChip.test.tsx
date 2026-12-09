@@ -35,6 +35,14 @@ describe("GoalChip", () => {
 		expect(await screen.findByRole("tooltip")).toBeInTheDocument();
 	});
 
+	it("Escape closes a hover-opened popover even when focus is elsewhere (WCAG 1.4.13)", async () => {
+		const b = await chip();
+		fireEvent.mouseEnter(b);
+		await screen.findByRole("tooltip");
+		fireEvent.keyDown(document.body, { key: "Escape" });
+		await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+	});
+
 	it("a tap (click) pins it open for touch, a second tap closes", async () => {
 		const b = await chip();
 		fireEvent.click(b);
