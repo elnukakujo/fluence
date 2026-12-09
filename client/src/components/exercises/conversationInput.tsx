@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type Speaker = {
@@ -193,12 +194,13 @@ export default function ConversationInput({
                             <button type="button" onClick={() => removeLine(idx)} disabled={lines.length <= 1} className="text-xs text-danger disabled:opacity-30">{t("remove")}</button>
                         </div>
 
-                        <textarea
+                        <AutoResizeTextArea
+                            minRows={2}
+                            maxRows={6}
+                            resize="none"
                             value={line.text}
                             onChange={(e) => updateLine(idx, { ...line, text: e.target.value })}
-                            rows={2}
                             placeholder={t("lineText")}
-                            className="input text-sm resize-none"
                         />
                     </div>
                 ))}

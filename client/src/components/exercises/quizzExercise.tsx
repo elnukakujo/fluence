@@ -2,7 +2,9 @@
 
 import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useState } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Prompt, Support, Work } from "./exerciseCard";
+import OptionList from "./optionList";
+import { FeedbackPanel } from "./evaluatedFrame";
 import { useTranslations } from "next-intl";
 
 import { useAttemptScoring } from "./useAttemptScoring";
@@ -23,7 +25,8 @@ export default function QuizzExercise({ exercise, onFinished }: Omit<ExerciseRun
 
     const toggleOption = (i: number) => {
         if (correct) return;
-        setSelected(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i]);
+        const several = content.correct.length > 1; // radio shape for one answer, checkbox shape for several
+        setSelected(prev => prev.includes(i) ? prev.filter(x => x !== i) : several ? [...prev, i] : [i]);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -37,55 +40,24 @@ export default function QuizzExercise({ exercise, onFinished }: Omit<ExerciseRun
     };
 
     return (
-        <form className="card flex flex-col space-y-4">
-            <section>
-                <h3>{exercise.question}</h3>
-            </section>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupportColon")}</h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="quizz" attempts={attempts}>
+            <Prompt label={t("question")} text={exercise.question} />
+            <Support label={t("textSupportColon")}>{text_support}</Support>
             <ElementMediaCard element={exercise} />
             <HintSlot />
-
-            {!hasFeedback && (
-                <section className="index-divider flex flex-col space-y-4">
-                    <div className="flex flex-col gap-2">
-                        {content.options.map((option, i) => (
-                            <button
-                                type="button"
-                                key={i}
-                                onClick={() => toggleOption(i)}
-                                className={`chip text-left ${selected.includes(i) ? 'bg-accent text-primary-foreground' : ''}`}
-                            >
-                                {option}
-                            </button>
-                        ))}
-                    </div>
+            <Work>
+                <OptionList options={content.options} selected={selected} onToggle={toggleOption} multiple={content.correct.length > 1} correct={hasFeedback ? content.correct : undefined} />
+                {!hasFeedback && (
                     <CheckRow>
-                        <button
-                            type="button"
-                            onClick={handleSubmit}
-                            className="btn btn-primary w-fit"
-                            disabled={selected.length === 0}
-                        >
-                            {t("checkAnswer")}
-                        </button>
+                        <button type="button" onClick={handleSubmit} className="btn btn-primary w-fit" disabled={selected.length === 0}>{t("checkAnswer")}</button>
                     </CheckRow>
-                </section>
-            )}
-
-            {hasFeedback && (
-                <div className={`card mt-4 ${correct ? 'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger'}`}>
-                    {correct ? (
-                        <p>{t("wellDone")}</p>
-                    ) : (
-                        <p>{`✗ Wrong answer (Attempt ${attempts}). The correct answers were: ${content.correct.map(i => content.options[i]).join(", ")}.`}</p>
-                    )}
-                </div>
-            )}
-        </form>
+                )}
+                {hasFeedback && (
+                    <FeedbackPanel correct={correct}>
+                        <p>{correct ? t("wellDone") : t("wrongAnswerQuizz", { attempt: attempts, answers: content.correct.map(i => content.options[i]).join(", ") })}</p>
+                    </FeedbackPanel>
+                )}
+            </Work>
+        </ExerciseCard>
     );
 }

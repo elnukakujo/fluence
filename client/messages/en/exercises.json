@@ -372,5 +372,11 @@
   "hintTitle": "Hint",
   "hintSubtitle": "The grammar sheet this exercise rests on.",
   "reviewAssociations": "Associations (vocabulary, grammar, calligraphy)",
-  "reviewRedoGo": "Rebuild"
+  "reviewRedoGo": "Rebuild",
+  "attemptsLabel": "Attempt {used} of {max}",
+  "optionCorrect": "Correct answer",
+  "optionWrong": "Your answer",
+  "wrongAnswerQuizz": "✗ Wrong answer (Attempt {attempt}). The correct answers were: {answers}.",
+  "organizePlaceholder": "Tap the words in order",
+  "speakThis": "Say this aloud"
 }

@@ -44,10 +44,10 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 					<div className="flex min-w-0 shrink-0 items-center gap-2">
 						{/* Phone Back: the parent page, named; desktop uses the in-page breadcrumbs (PageTrail) */}
 						{showBack && currentUserId && (
-							<Link href={parent} aria-label={t("backTo", { name: parentTitle })} className="btn btn-secondary size-11 shrink-0 !p-0 md:hidden"><ArrowLeft aria-hidden size={18} /></Link>
+							<Link href={parent} aria-label={t("backTo", { name: parentTitle })} className="bar-pill ico shrink-0 md:hidden"><ArrowLeft aria-hidden size={18} /></Link>
 						)}
-						<Link href="/" className="flex items-center gap-1" aria-label="Fluence">
-							<img src="/fluence-mark.svg" alt="" aria-hidden="true" className="-my-3 h-12 w-12 shrink-0 sm:h-14 sm:w-14" />
+						<Link href="/" className="flex min-h-11 min-w-11 items-center gap-1 rounded-xl" aria-label="Fluence">
+							<img src="/fluence-mark.svg" alt="" aria-hidden="true" className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
 							<span className="font-serif text-2xl font-semibold tracking-tight text-foreground max-sm:hidden">Fluence</span>
 						</Link>
 					</div>
@@ -73,12 +73,13 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 					{currentUserId && (
 						<>
 							<div className="hidden w-64 xl:w-80 lg:block"><SearchBar currentUserId={currentUserId} /></div>
-							<button type="button" className="btn btn-secondary hidden size-11 shrink-0 !p-0 md:inline-flex lg:hidden" aria-label={searchOpen ? t("closeSearch") : t("openSearch")} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
+							<button type="button" className="bar-pill ico hidden shrink-0 md:inline-flex lg:hidden" aria-label={searchOpen ? t("closeSearch") : t("openSearch")} aria-expanded={searchOpen} onClick={() => setSearchOpen((o) => !o)}>
 								{searchOpen ? <X aria-hidden size={18} /> : <Search aria-hidden size={18} />}
 							</button>
 							<div className="max-md:hidden"><InboxBadge /></div>
 							<GoalChip />
 							<ImportsIndicator />
+							<span aria-hidden className="mx-1 h-6 w-px bg-border max-md:hidden" />
 						</>
 					)}
 					<LocaleSwitcher currentUserId={currentUserId} />

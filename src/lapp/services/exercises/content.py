@@ -136,3 +136,24 @@ def reading_stored_ok(content) -> bool:
         return False
     ids = {sp.get("id") for sp in content["speakers"] if isinstance(sp, dict) and isinstance(sp.get("name"), str) and sp["name"].strip()}
     return bool(ids) and all(isinstance(l, dict) and l.get("speakerId") in ids and isinstance(l.get("text"), str) and l["text"].strip() for l in content["lines"])
+
+
+def normalise_text(text: str) -> str:
+    """One shape for stored text: LF line ends, a literal backslash-n (an LLM or paste artefact) is a real line break, no edge whitespace; whitespace only becomes ""."""
+    return text.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n").strip()
+
+
+def normalise_exercise(fields: dict) -> dict:
+    """`question`, `answer`, `text_support` get `normalise_text`; the blank segments only get their line breaks fixed (their edge spaces sit next to a gap, so they are not trimmed)."""
+    out = dict(fields)
+    for key in ("question", "answer", "text_support"):
+        if isinstance(out.get(key), str):
+            out[key] = normalise_text(out[key])
+    content = out.get("content")
+    if isinstance(content, dict) and isinstance(content.get("segments"), list):
+        out["content"] = {**content, "segments": [normalise_text_keep_edges(x) if isinstance(x, str) else x for x in content["segments"]]}
+    return out
+
+
+def normalise_text_keep_edges(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n").replace("\\n", "\n")

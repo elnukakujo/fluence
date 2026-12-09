@@ -24,7 +24,7 @@ describe("onFinished", () => {
     it("quizz fires it once when solved", () => {
         const onFinished = vi.fn();
         render(<ExerciseRunner exercise={make("quizz", { options: ["x", "y"], correct: [1] })} onFinished={onFinished} />);
-        fireEvent.click(screen.getByRole("button", { name: "y" }));
+        fireEvent.click(screen.getByRole("radio", { name: "y" }));
         fireEvent.click(screen.getByRole("button", { name: "Check Answer" }));
         expect(onFinished).toHaveBeenCalledTimes(1);
     });
@@ -32,7 +32,7 @@ describe("onFinished", () => {
     it("quizz fires it once on a wrong answer too (single attempt)", () => {
         const onFinished = vi.fn();
         render(<ExerciseRunner exercise={make("quizz", { options: ["x", "y"], correct: [1] })} onFinished={onFinished} />);
-        fireEvent.click(screen.getByRole("button", { name: "x" }));
+        fireEvent.click(screen.getByRole("radio", { name: "x" }));
         fireEvent.click(screen.getByRole("button", { name: "Check Answer" }));
         expect(onFinished).toHaveBeenCalledTimes(1);
     });

@@ -41,9 +41,9 @@ export default function GoalChip() {
 		<div data-goal-chip className="relative shrink-0" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
 			<button type="button" aria-expanded={open} aria-describedby={open ? id : undefined} aria-label={`${t("today")}, ${t("streakDays", { count: stats.streak })}`}
 				onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} onClick={() => setPinned((p) => !p)}
-				className="btn btn-secondary min-h-11 gap-1.5 !px-2">
-				<ProgressRing value={answers} max={min} label="" size={26} stroke={4} />
-				<Flame aria-hidden size={16} className="text-accent-text" />
+				className="bar-pill goal" data-state={validated ? "done" : stats.streak === 0 ? "zero" : "going"}>
+				<ProgressRing value={answers} max={min} label="" size={26} stroke={4} tone={validated ? "success" : "accent"} />
+				<Flame aria-hidden size={16} />
 				<span aria-hidden className="text-sm font-semibold tabular-nums">{stats.streak}</span>
 			</button>
 			{open && (

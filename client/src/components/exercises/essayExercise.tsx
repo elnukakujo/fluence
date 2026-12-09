@@ -3,11 +3,11 @@
 import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useEffect, useState } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Prompt, Support, Work } from "./exerciseCard";
 import { useTranslations } from "next-intl";
 
 import { evaluateText } from "@/api/process";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import { getExerciseLevel } from "@/utils/speech_levels";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import { CheckButton } from "./evaluatedFrame";
@@ -56,24 +56,15 @@ export default function EssayExercise({ exercise, onFinished }: Omit<ExerciseRun
     };
 
     return (
-        <form className="card flex flex-col space-y-4" onSubmit={handleSubmit}>
-            <section>
-                <h3>{t("question")}</h3>
-                <Markdown>{question}</Markdown>
-            </section>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupport")} </h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="essay" attempts={attempts} onSubmit={handleSubmit}>
+            <Prompt label={t("question")} text={question} />
+            <Support label={t("textSupport")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-            <div className="index-divider" />
-            <AutoSizeTextArea
+            <Work>
+            <AutoResizeTextArea minRows={6} maxRows={24}
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
-                className="input"
                 placeholder={t("referencePlaceholder")}
                 disabled={attempts >= 3 || correct || isLoading}
             />
@@ -85,6 +76,7 @@ export default function EssayExercise({ exercise, onFinished }: Omit<ExerciseRun
                 <FeedbackNote verdict={correct ? "correct" : "wrong"} headline={correct ? t("correct") : t("someAnswersIncorrect", { attempt: attempts })} message={feedbackMessage} level={currentLevel}
                     reveal={answer && (correct || attempts >= 3) ? { label: correct ? t("correctAnswer") : t("providedExampleAnswer"), value: answer } : null} />
             )}
-        </form>
+        </Work>
+        </ExerciseCard>
     );
 }

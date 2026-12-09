@@ -10,7 +10,7 @@ import { LOCALES, LOCALE_COOKIE, suggestedLocales, type Locale } from "@/i18n/lo
 
 const NAMES: Record<Locale, string> = { en: "English", fr: "Français", zh: "中文" };
 
-/** The interface language (the app's words). Never the language being studied. The shared dropdown, compact: the code in the bar, the name as its hint. */
+/** The interface language (the app's words). Never the language being studied. The shared dropdown as a pill: globe and code in the bar; the list shows each language in its own script, as a bottom sheet on a phone. */
 export default function LocaleSwitcher({ currentUserId }: { currentUserId: string | null }) {
 	const router = useRouter();
 	const locale = useLocale();
@@ -37,20 +37,22 @@ export default function LocaleSwitcher({ currentUserId }: { currentUserId: strin
 	};
 
 	return (
-		<div className="flex shrink-0 items-center gap-1" title={t("hint")}>
-			<Globe aria-hidden size={16} className="text-muted max-sm:hidden" />
-			<ClassicSelectMenu
-				ariaLabel={t("label")}
-				options={[...LOCALES]}
-				groups={groups}
-				selectedOption={locale}
-				onChange={select}
-				optionLabel={(l) => l.toUpperCase()}
-				optionHint={(l) => NAMES[l as Locale]}
-				className="w-[4.5rem]"
-				popupEnd
-				compact
-			/>
-		</div>
+		<ClassicSelectMenu
+			variant="trigger"
+			ariaLabel={t("label")}
+			options={[...LOCALES]}
+			groups={groups}
+			selectedOption={locale}
+			onChange={select}
+			triggerIcon={<Globe aria-hidden size={16} />}
+			triggerContent={(l) => l.toUpperCase()}
+			optionLabel={(l) => NAMES[l as Locale]}
+			optionLang={(l) => l}
+			optionBadge={(l) => l.toUpperCase()}
+			footer={t("hint")}
+			sheetBelow={640}
+			className="shrink-0"
+			popupEnd
+		/>
 	);
 }

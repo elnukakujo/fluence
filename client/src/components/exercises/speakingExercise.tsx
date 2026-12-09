@@ -4,7 +4,7 @@ import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useState, useCallback } from "react";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useTranslations } from "next-intl";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Prompt, Support, Work } from "./exerciseCard";
 import { evaluateSpeech } from "@/api/process";
 import dynamic from 'next/dynamic';
 import { getExerciseLevel } from "@/utils/speech_levels";
@@ -77,21 +77,17 @@ export default function SpeakingExercise({ exercise, onFinished }: Omit<Exercise
     };
 
     return (
-        <div className="card flex flex-col space-y-4">
-            <h3>{question}</h3>
+        <ExerciseCard type="speaking" attempts={attempts}>
+            <Prompt label={t("speakThis")} text={question} />
 
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupport")} </h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+            <Support label={t("textSupport")}>{text_support}</Support>
 
             <ElementMediaCard element={exercise}/>
             <HintSlot />
+            <Work>
 
             {!correct && attempts < 3 && (
-                <section className="index-divider flex flex-col space-y-4">
+                <section className="flex flex-col gap-4">
                     <div className="flex flex-row space-x-2">
                         <button
                             type="button"
@@ -116,7 +112,8 @@ export default function SpeakingExercise({ exercise, onFinished }: Omit<Exercise
                     <p className="italic">{currentLevel.description}</p>
                 </FeedbackNote>
             )}
-        </div>
+            </Work>
+        </ExerciseCard>
     );
 }
 

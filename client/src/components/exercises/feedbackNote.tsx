@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { scriptLang } from "@/components/ui/richText";
 import { FeedbackPanel } from "./evaluatedFrame";
 
 /** The one result bubble of every evaluated exercise (RC-27): a headline, the model's feedback, the reached level, the expected answer once it may be shown, and the
@@ -14,10 +15,10 @@ export default function FeedbackNote({ verdict, headline, message, level, reveal
     return (
         <div data-testid="feedback-note" data-verdict={verdict}>
             <FeedbackPanel correct={verdict === "correct"}>
-                <p className="font-medium">{headline}</p>
+                <p>{headline}</p>
                 {message && <p><span className="font-medium">{t("feedback")} </span>{message}</p>}
                 {level && <p>{t("level")}{level.label}{level.stars ? ` (${level.stars})` : ""}</p>}
-                {reveal && <div className="mt-2"><p className="font-medium">{reveal.label}</p><div>{reveal.value}</div></div>}
+                {reveal && <div><p className="lbl">{reveal.label}</p><div className="xc-solution" lang={typeof reveal.value === "string" ? scriptLang(reveal.value) : undefined}>{reveal.value}</div></div>}
                 {children}
             </FeedbackPanel>
         </div>

@@ -10,6 +10,7 @@ import { mergeSources } from "@/api/source";
 import InlineError from "@/components/ui/inlineError";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 type Item = Tag | Source;
 const SOURCE_TYPES = ["original", "textbook", "class", "online", "media", "social", "other"];
 const countElements = (a: Item, b: Item) =>
@@ -45,7 +46,7 @@ export default function MergeLabels({ kind, a, b }: { kind: "tag" | "source"; a:
 
   const input = (f: string) => {
     const common = { id: `merge-${f}`, className: "input min-h-11", value: values[f] ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement>) => setValues((v) => ({ ...v, [f]: e.target.value })) };
-    if (f === "description") return <textarea {...common} className="input min-h-24" />;
+    if (f === "description") return <AutoResizeTextArea id={common.id} value={common.value} onChange={common.onChange} minRows={3} maxRows={8} />;
     if (f === "source_type") return <ClassicSelectMenu className="w-full" ariaLabel={fieldLabel(f)} options={[...SOURCE_TYPES]} selectedOption={values[f] ?? ""} onChange={(v) => setValues((cur) => ({ ...cur, [f]: v as string }))} />;
     if (f === "color") return <input {...common} type="color" value={values[f] || "#888888"} />;
     if (f === "date") return <input {...common} type="date" />;

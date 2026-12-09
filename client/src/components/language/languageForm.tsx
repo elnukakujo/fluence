@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Field from "@/components/ui/field";
 import { FormActions, FormLayout, FormSection, FORM_LABEL } from "@/components/elements/formParts";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 import { createLanguage, getSupportedLanguages, updateLanguage, type SupportedLanguage } from "@/api/language";
 import type Language from "@/interface/containers/Language";
@@ -160,7 +160,7 @@ export default function LanguageForm({language}: { language?: Partial<Language> 
                 </Field>
             </FormSection>
             <FormSection title={t("formDetailsSection")} columns={1}>
-                <AutoSizeTextArea value={description || ""} onChange={(e) => setDescription(e.target.value)} label={t("description")} placeholder={t("enterDescription")} />
+                <Field label={t("description")}><AutoResizeTextArea value={description || ""} onChange={(e) => setDescription(e.target.value)} placeholder={t("enterDescription")} /></Field>
             </FormSection>
             <FormSection title={tEl("formOrganisationSection")} columns={1}>
                 <TagSelector selectedTagIds={selectedTagIds} onTagsChange={setSelectedTagIds} elementId={languageData.id!} />

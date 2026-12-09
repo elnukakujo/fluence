@@ -23,6 +23,7 @@ import Field from "@/components/ui/field";
 import InlineError from "@/components/ui/inlineError";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 const TAB_KEY: Record<RowKind, string> = { vocabulary: "vocabulary", grammar: "grammar", calligraphy: "calligraphy", exercise: "exercises" };
 const MERGE_FIELDS: Partial<Record<RowKind, string[]>> = {
   vocabulary: ["translation", "phonetic", "word_type", "word_gender"], calligraphy: ["meaning", "phonetic", "radical", "strokes"],
@@ -237,7 +238,7 @@ export default function ReviewPanel({ jobId, filename, candidates, addLabel, onA
             <input className="input" value={row.title || ""} onChange={(e) => patch(c.id, { title: e.target.value })} />
           </Field>
           <Field label={t("explanation")}>
-            <textarea className="input input-grow min-h-40" value={row.explanation || ""} onChange={(e) => patch(c.id, { explanation: e.target.value })} />
+            <AutoResizeTextArea minRows={6} maxRows={24} value={row.explanation || ""} onChange={(e) => patch(c.id, { explanation: e.target.value })} />
           </Field>
           {row.original_text && (
             <details className="text-sm">

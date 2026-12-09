@@ -12,22 +12,6 @@ import ExerciseHint from "./exerciseHint";
 import LinkedGrammarSheet from "./linkedGrammarSheet";
 import { lastAttempt } from "./creditExercise";
 
-const EXERCISE_TYPE_LABELS: Record<string, string> = {
-    essay: "essay",
-    answering: "answering",
-    translate: "translate",
-    organize: "organize",
-    type_in_the_blank: "typeInTheBlank",
-    select_in_the_blank: "selectInTheBlank",
-    matching: "matching",
-    true_false: "trueFalse",
-    speaking: "speaking",
-    conversation: "conversation",
-    quizz: "quizz",
-    reading: "reading",
-    dictation: "dictation",
-};
-
 export default function ExercisePractice( { exercise_lists } : { exercise_lists: Exercise[] }) {
     const t = useTranslations("exercises");
     const [done, setDone] = useState<string[]>([]);
@@ -47,9 +31,6 @@ export default function ExercisePractice( { exercise_lists } : { exercise_lists:
                 total={done.length + remaining.length}
             />
             {currentExercise ? (<>
-            <div className="flex items-center justify-between">
-                <span className="badge">{EXERCISE_TYPE_LABELS[currentExercise.exercise_type ?? ""] ? t(EXERCISE_TYPE_LABELS[currentExercise.exercise_type ?? ""]) : currentExercise.exercise_type}</span>
-            </div>
             <div key={currentExercise.id} className="animate-fade-in flex flex-col gap-4">
                 <ExerciseHint exercise={currentExercise} />
                 <ExerciseRunner exercise={currentExercise} gaveUp={gaveUp} onFinished={() => setFinishedId(currentExercise.id)} />

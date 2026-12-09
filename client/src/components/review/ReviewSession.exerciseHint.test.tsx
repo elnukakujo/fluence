@@ -26,10 +26,10 @@ describe("review: the exercise hint tray", () => {
         const tray = await screen.findByRole("region", { name: "Hints" });
         const after = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
         expect(after(screen.getByText("PROMPT"), tray)).toBe(true);
-        expect(after(tray, screen.getByRole("button", { name: "opt-a" }))).toBe(true);
+        expect(after(tray, screen.getByRole("radio", { name: "opt-a" }))).toBe(true);
         const line = document.querySelector('[data-hint-slot="line"] p')!;
         expect(line).toHaveTextContent("Gain reduced for: vocabulary");
-        await userEvent.click(screen.getByRole("button", { name: "opt-a" }));
+        await userEvent.click(screen.getByRole("radio", { name: "opt-a" }));
         await userEvent.click(screen.getByRole("button", { name: /^check/i }));
         expect(screen.getByRole("region", { name: "Hints" })).toBeInTheDocument();     // the tray stays, where it was
         expect(screen.queryByText(/Gain reduced for/)).toBeNull();                      // the promise is over once the attempt is posted
