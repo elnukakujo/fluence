@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Fraunces } from "next/font/google";
 import NavBar from "@/components/layout/navBar";
+import PageTrail from "@/components/layout/pageTrail";
 import { getCurrentUserId } from "@/utils/user_cookie";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale } from "next-intl/server";
@@ -45,6 +46,7 @@ export default async function RootLayout({
       >
         <NextIntlClientProvider>
           <NavBar currentUserId={currentUserId} />
+          {currentUserId && <PageTrail />}
           {children}
         </NextIntlClientProvider>
       </body>

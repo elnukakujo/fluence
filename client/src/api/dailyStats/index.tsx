@@ -33,6 +33,11 @@ export async function getHomeStats(): Promise<HomeStats> {
   return apiFetch("/api/stats/home", { errorMessage: "Failed to fetch the home stats", cache: "no-store" });
 }
 
+/** Streak and today's answers only: what the top bar's goal chip needs, without the per-language numbers of `getHomeStats`. */
+export async function getTodayHeadline(): Promise<Pick<HomeStats, "streak" | "today">> {
+  return apiFetch("/api/stats/today", { errorMessage: "Failed to fetch today's headline", cache: "no-store" });
+}
+
 /** One language's headline numbers (the entry `getHomeStats` lists for it); 404 when it is not the caller's. */
 export async function getLanguageSummary(languageId: string): Promise<LanguageSummary> {
   return apiFetch(`/api/stats/${languageId}/summary`, { errorMessage: "Failed to fetch the language summary", cache: "no-store" });

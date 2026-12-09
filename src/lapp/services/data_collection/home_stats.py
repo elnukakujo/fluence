@@ -33,11 +33,16 @@ def heatmap_bands(days: list[int]) -> list[int]:
 
 
 @transactional
+def headline(user_id: str, tz: Optional[str] = None, session: Optional[Session] = None) -> dict:
+    """Streak and today's answers only (the top bar's goal chip): no per-language review queue, so it stays cheap on every page."""
+    status = status_for(user_id, learner_today(tz), session)
+    return {"streak": status.streak, "today": {"answers": status.answers, "min": prefs_for(user_id, None, session).streak_min_answers, "validated": status.validated}}
+
+
+@transactional
 def home(user_id: str, tz: Optional[str] = None, session: Optional[Session] = None) -> dict:
-    now = datetime.now()
     today = learner_today(tz)
-    status = status_for(user_id, today, session)
-    prefs = prefs_for(user_id, None, session)
+    top = headline(user_id, tz, session=session)
     since = week_bounds(tz, today)[0] - timedelta(weeks=HEATMAP_WEEKS - 1)
     per_day = {d.day: d.answers for d in session.query(LearnerDay).filter(LearnerDay.user_id == user_id, LearnerDay.day >= since)}
     weeks = []
@@ -46,7 +51,7 @@ def home(user_id: str, tz: Optional[str] = None, session: Optional[Session] = No
         weeks.append({"week_start": start.isoformat(), "answers": sum(per_day.get(start + timedelta(days=k), 0) for k in range(7))})
     languages = [language_summary(user_id, lang_id, today, session=session) for (lang_id,) in
                  session.query(Language.id).filter(Language.user_id == user_id).order_by(Language.created_at)]
-    return {"streak": status.streak, "today": {"answers": status.answers, "min": prefs.streak_min_answers, "validated": status.validated},
+    return {**top,
             "languages": languages, "weeks": weeks, "heatmap_bands": heatmap_bands(list(per_day.values())),
             "week_delta": weeks[-1]["answers"] - weeks[-2]["answers"] if len(weeks) > 1 else 0}
 
