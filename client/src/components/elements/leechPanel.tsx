@@ -8,6 +8,7 @@ import Field from "@/components/ui/field";
 import Modal from "@/components/ui/dialogs/modal";
 import { STUDY } from "@/shared/studyConstants";
 
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 /** Help for a card that keeps slipping: how often it was missed, what the word is made of, and a memory trick of the user's own.
  *  A small chip (it takes no room in the page) opens the help in a portal dialog, so the card never jumps. */
 export default function LeechPanel({ id, leech, note }: { id: string; leech: Leech; note?: string | null }) {
@@ -44,7 +45,7 @@ export default function LeechPanel({ id, leech, note }: { id: string; leech: Lee
                         </div>
                     )}
                     <Field label={t("leechNote")}>
-                      <textarea className="input" rows={2} maxLength={500} value={text} placeholder={t("leechNotePlaceholder")} onChange={(e) => setText(e.target.value)} onBlur={save} />
+                      <AutoResizeTextArea minRows={2} maxRows={6} resize="vertical" maxLength={500} value={text} placeholder={t("leechNotePlaceholder")} onChange={(e) => setText(e.target.value)} onBlur={save} />
                     </Field>
                 </Modal>
             )}

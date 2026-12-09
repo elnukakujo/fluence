@@ -4,7 +4,8 @@ import FeedbackNote from "./feedbackNote";
 import { useFinished, type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Support, Work } from "./exerciseCard";
+import { scriptLang } from "@/components/ui/richText";
 import Image from 'next/image';
 import Exercise from "@/interface/features/Exercise";
 import { evaluateSpeech } from "@/api/process";
@@ -74,24 +75,18 @@ function SpeechLine({
     isPlaying: boolean;
     registerAudioRef?: (element: HTMLAudioElement | null) => void;
 }) {
+    const t = useTranslations("exercises");
     const clip = line.audioIndex === null ? undefined : audioFiles[line.audioIndex];      // a line may have no clip ("No audio"): it shows its text only
     const audioSrc = clip ? `${BASE_URL}${clip}` : null;
-    const baseStyle = isUser ? 'text-accent-text border-accent/40' : 'text-muted border-border';
-    const highlightStyle = isUser
-        ? 'text-accent-text border-accent'
-        : 'border-accent bg-accent-soft text-accent-text';
-
     return (
-        <fieldset className={`card flex flex-col space-x-2 w-fit transition-colors ${isPlaying ? highlightStyle : baseStyle}`}>
-            <h4 className="font-medium">{userName}</h4>
-            <p className='text-sm italic'>{line.text}</p>
+        <div className={`say w-full transition-shadow ${isUser ? "me" : ""} ${isPlaying ? "ring-2 ring-accent" : ""}`} lang={scriptLang(line.text)}>
+            <p className="who !p-0">{userName}</p>
+            <p>{line.text}</p>
             <div>
-                {isUser && audioSrc && (
-                    <p className="text-xs text-muted">{/* t("reference") */}Reference:</p>
-                )}
-                {audioSrc && <audio ref={registerAudioRef} src={audioSrc} controls className="h-8 w-48"/>}
+                {isUser && audioSrc && <p className="text-xs text-muted">{t("reference")}</p>}
+                {audioSrc && <audio ref={registerAudioRef} src={audioSrc} controls className="h-8 w-full max-w-48"/>}
             </div>
-        </fieldset>
+        </div>
     );
 }
 
@@ -330,13 +325,8 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
     };
 
     return (
-        <form className="card flex flex-col gap-4">
-            {textSupport.trim() !== "" && (
-                <section>
-                    <h3>{t("support")}</h3>
-                    <Markdown>{textSupport}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="conversation">
+            <Support label={t("support")}>{textSupport}</Support>
 
             {imageFiles.length > 0 && (
                 <section>
@@ -348,7 +338,8 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
 
             <HintSlot />
 
-            <section className="index-divider flex flex-col gap-3">
+            <Work>
+            <section className="flex flex-col gap-3">
                 {conversation.lines.map((line, idx) => {
                     if (idx > visibleLineIndex) return;
                     const speaker = conversation.speakers.find((s) => s.id === line.speakerId);
@@ -409,15 +400,15 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
                 })}
             </section>
             {isFinished && (
-                <section className={`card mt-4 ${userLineIndices.every((i) => lineStates[i]?.isCorrect) ? 'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger'}`}>
-                    <h3 className="text-lg font-semibold">{t("exerciseCompleted")}</h3>
-                    <p className="mt-2">
+                <FeedbackNote verdict={userLineIndices.every((i) => lineStates[i]?.isCorrect) ? "correct" : "wrong"} headline={t("exerciseCompleted")}>
+                    <p>
                         {userLineIndices.every((i) => lineStates[i]?.isCorrect)
                             ? t("wellDone")
                             : t("failedPronounce", { correct: userLineIndices.filter((i) => lineStates[i]?.isCorrect).length, total: userLineIndices.length })}
                     </p>
-                </section>
+                </FeedbackNote>
             )}
-        </form>
+            </Work>
+        </ExerciseCard>
     );
 }

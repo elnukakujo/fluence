@@ -6,6 +6,7 @@ import { EXERCISE_TYPE_KEY } from "@/i18n/exerciseTypes";
 import Field from "@/components/ui/field";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 /** Asks which type to rebuild an exercise as (blank = the model chooses) and, for a single card, an optional request. */
 export default function RegenerateForm({ withRequest, withType = true, goLabel, hint, busy, onSubmit, onCancel }: {
   withRequest: boolean;
@@ -27,7 +28,7 @@ export default function RegenerateForm({ withRequest, withType = true, goLabel, 
         selectedOption={type} onChange={(v) => setType(v as string)} />}
       {withRequest && (
         <Field label={t("regenerateRequest")}>
-          <textarea className="input input-grow" value={request} placeholder={hint ?? t("regenerateRequestHint")} onChange={(e) => setRequest(e.target.value)} />
+          <AutoResizeTextArea minRows={2} maxRows={8} value={request} placeholder={hint ?? t("regenerateRequestHint")} onChange={(e) => setRequest(e.target.value)} />
         </Field>
       )}
       <div className="btn-row flex-wrap">

@@ -25,6 +25,7 @@ from .grammar import GrammarService
 from .study_goal import StudyGoalService
 from .vocabulary import VocabularyService
 from ..exercises.credit import group_results
+from ..exercises.content import normalise_exercise
 
 logger = logging.getLogger(__name__)
 
@@ -164,7 +165,7 @@ class ExerciseService:
             logger.warning(f"Cannot create exercise, lesson not found: {data.lesson_id}")
             return None
 
-        exercise_data = data.model_dump(exclude={'difficulty', 'status', 'score', 'created_at', 'last_seen_at'}, exclude_none=True)
+        exercise_data = normalise_exercise(data.model_dump(exclude={'difficulty', 'status', 'score', 'created_at', 'last_seen_at'}, exclude_none=True))
 
         related_calligraphy = exercise_data.pop("related_calligraphy", None)
         related_vocabulary = exercise_data.pop("related_vocabulary", None)
@@ -213,7 +214,7 @@ class ExerciseService:
             logger.warning(f"Exercise not found: {ex_id}")
             return None
 
-        update_data = data.model_dump(exclude={'id', 'lesson_id', 'score', 'difficulty', 'status', 'created_at', 'last_seen_at', 'tags', 'sources'}, exclude_none=True)
+        update_data = normalise_exercise(data.model_dump(exclude={'id', 'lesson_id', 'score', 'difficulty', 'status', 'created_at', 'last_seen_at', 'tags', 'sources'}, exclude_none=True))
 
         related_calligraphy = update_data.pop("related_calligraphy", None)
         related_vocabulary = update_data.pop("related_vocabulary", None)

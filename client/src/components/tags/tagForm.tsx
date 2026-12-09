@@ -6,7 +6,8 @@ import { HexColorPicker, HexColorInput } from "react-colorful";
 import Tag from '@/interface/systemData/Tag';
 import { createTag, updateTag } from "@/api/tag";
 import AutoWidthInput from "@/components/ui/input/autoWidthInput";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import Field from "@/components/ui/field";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import { getCurrentUserId } from "@/utils/user_cookie";
 import { useTranslations } from "next-intl";
 
@@ -132,11 +133,7 @@ export default function TagForm({ tag, navDisabled = false, onSuccess }: { tag?:
         )}
       </div>
 
-      <AutoSizeTextArea
-        label={t("description")}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
+      <Field label={t("description")}><AutoResizeTextArea value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
 
       {isUpdate ? <SubmitButton isLoading={isSubmitting}>{t("updateTag")}</SubmitButton> : <SubmitButton isLoading={isSubmitting}>{t("addTag")}</SubmitButton>}
     </form>

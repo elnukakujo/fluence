@@ -30,13 +30,13 @@ describe("closed-answer runners: one attempt, wrong is final", () => {
         ["quizz", { options: ["x", "y"], correct: [1] }, "x", "y"],
     ])("%s", (type, content, wrong, right) => {
         let fin = setup(type, content);
-        fireEvent.click(screen.getByRole("button", { name: wrong as string }));
+        fireEvent.click(screen.getByRole("radio", { name: wrong as string }));
         check();
         expect(calls()).toEqual([[0, "number", false, 1]]);
         expect(fin).toHaveBeenCalledTimes(1);
         cleanup(); vi.mocked(scoreExercise).mockClear();
         fin = setup(type, content);
-        fireEvent.click(screen.getByRole("button", { name: right as string }));
+        fireEvent.click(screen.getByRole("radio", { name: right as string }));
         check();
         expect(calls()).toEqual([[1, "number", false, 1]]);
         expect(fin).toHaveBeenCalledTimes(1);
@@ -51,7 +51,7 @@ describe("select_in_the_blank: 3 attempts, score sent on success or the 3rd miss
         check();
         expect(calls()).toEqual([]);
         expect(fin).not.toHaveBeenCalled();
-        fireEvent.click(screen.getAllByRole("button").find((b) => b.textContent === "y")!); // empty the blank
+        fireEvent.click(screen.getByRole("button", { name: "Blank 1" })); // empty the blank
         fireEvent.click(screen.getByRole("button", { name: "x" }));
         check();
         expect(calls()).toEqual([[1, "number", false, 2]]);
@@ -95,7 +95,7 @@ describe("every post carries the skill and how the answer was given", () => {
         ["quizz", { options: ["x", "y"], correct: [1] }, "y", "multiple_choice"],
     ])("%s", (type, content, right, evidence) => {
         setup(type, content);
-        fireEvent.click(screen.getByRole("button", { name: right as string }));
+        fireEvent.click(screen.getByRole("radio", { name: right as string }));
         check();
         expect(vi.mocked(scoreExercise).mock.calls[0][1]).toMatchObject({ final: true, results: [{ element_id: "ex1", skill: "recall", evidence_type: evidence }] });
     });

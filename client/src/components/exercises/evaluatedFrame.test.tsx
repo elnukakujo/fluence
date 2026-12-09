@@ -36,11 +36,11 @@ describe("FeedbackPanel", () => {
         render(<FeedbackPanel correct>Well done</FeedbackPanel>);
         const p = screen.getByRole("status");
         expect(p).toHaveTextContent("Well done");
-        expect(p.className).toContain("text-success");
+        expect(p).toHaveAttribute("data-v", "ok");
     });
 
     it("uses the danger tone when not correct", () => {
         render(<FeedbackPanel correct={false}>Try again</FeedbackPanel>);
-        expect(screen.getByRole("status").className).toContain("text-danger");
+        expect(screen.getByRole("status")).toHaveAttribute("data-v", "ko");
     });
 });

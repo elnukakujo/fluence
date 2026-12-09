@@ -8,7 +8,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Field from "@/components/ui/field";
 import { FormActions, FormLayout, FormSection, FORM_LABEL } from "@/components/elements/formParts";
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 import TagSelector from "@/components/tags/tagSelector";
 import { createLesson, updateLesson } from "@/api/lesson";
@@ -100,7 +100,7 @@ export default function LessonForm({ lesson, language_id }: { lesson?: Partial<L
                     className="w-full"
                 />
                 <div className="sm:col-span-full">
-                    <AutoSizeTextArea value={description || ""} label={t("description")} onChange={(e) => setDescription(e.target.value)} placeholder={t("enterLessonDescription")} />
+                    <Field label={t("description")}><AutoResizeTextArea value={description || ""} onChange={(e) => setDescription(e.target.value)} placeholder={t("enterLessonDescription")} /></Field>
                 </div>
             </FormSection>
             <FormSection title={tEl("formOrganisationSection")} columns={1}>

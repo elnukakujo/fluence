@@ -4,7 +4,9 @@ import { useFinished, type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Languages } from "lucide-react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Prompt, Support, Work } from "./exerciseCard";
+import { DialogLine, DialogList } from "./dialogLines";
+import { FeedbackPanel } from "./evaluatedFrame";
 import Exercise from "@/interface/features/Exercise";
 import { creditExercise } from "./creditExercise";
 import { useLineAudio } from "./lineAudio";
@@ -35,34 +37,32 @@ export default function ReadingExercise({ exercise, onFinished }: Omit<ExerciseR
     };
 
     return (
-        <div className="card flex flex-col space-y-4">
-            {exercise.question && <h3>{exercise.question}</h3>}
-            {exercise.text_support?.trim() && <Markdown>{exercise.text_support}</Markdown>}
+        <ExerciseCard type="reading">
+            <Prompt label={t("question")} text={exercise.question} />
+            <Support label={t("textSupport")}>{exercise.text_support}</Support>
             <HintSlot />
-            <ol className="flex flex-col gap-3 list-none pl-0">
-                {content.lines.map((line, i) => (
-                    <li key={i} className="flex flex-col gap-1">
-                        <div className="flex flex-row items-start gap-2">
-                            {multi && <strong className="shrink-0 whitespace-nowrap">{names[line.speakerId]}</strong>}
-                            <span className="flex-1">{line.text}</span>
-                            <LineAudioButton audio={audio} line={line} label={t("readingLinePlay", { n: i + 1 })} />
-                            {line.translation && (
-                                <button type="button" className={`${ICON_BTN} ${shown[i] ? "bg-accent text-primary-foreground" : ""}`} aria-pressed={!!shown[i]}
-                                    title={shown[i] ? t("hideTranslation") : t("showTranslation")}
-                                    aria-label={shown[i] ? t("hideTranslation") : t("showTranslation")}
-                                    onClick={() => setShown((s) => ({ ...s, [i]: !s[i] }))}>
-                                    <Languages size={16} />
-                                </button>
-                            )}
-                        </div>
-                        {shown[i] && line.translation && <p className="italic opacity-80">{line.translation}</p>}
-                    </li>
-                ))}
-            </ol>
-            {!done
-                ? <CheckRow className="items-end"><button type="button" className="btn btn-primary" onClick={finish}>{t("readingDone")}</button></CheckRow>
-                : <p className="text-success self-end">{t("readingDoneMessage")}</p>}
+            <Work>
+                <DialogList>
+                    {content.lines.map((line, i) => (
+                        <DialogLine key={i} who={multi ? names[line.speakerId] : undefined} text={line.text} translation={shown[i] ? line.translation : null}
+                            controls={<>
+                                <LineAudioButton audio={audio} line={line} label={t("readingLinePlay", { n: i + 1 })} />
+                                {line.translation && (
+                                    <button type="button" className={ICON_BTN} aria-pressed={!!shown[i]}
+                                        title={shown[i] ? t("hideTranslation") : t("showTranslation")}
+                                        aria-label={shown[i] ? t("hideTranslation") : t("showTranslation")}
+                                        onClick={() => setShown((s) => ({ ...s, [i]: !s[i] }))}>
+                                        <Languages size={18} />
+                                    </button>
+                                )}
+                            </>} />
+                    ))}
+                </DialogList>
+                {!done
+                    ? <CheckRow className="items-end"><button type="button" className="btn btn-primary" onClick={finish}>{t("readingDone")}</button></CheckRow>
+                    : <FeedbackPanel correct><p>{t("readingDoneMessage")}</p></FeedbackPanel>}
+            </Work>
             {audio.toast}
-        </div>
+        </ExerciseCard>
     );
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { LogOut, Settings, UserRound } from "lucide-react";
+import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
 import { logout } from "@/api/user";
 import ThemeToggle from "@/components/layout/themeToggle";
 
@@ -33,9 +33,10 @@ export default function AccountMenu({ userId }: { userId: string }) {
 				aria-haspopup="menu"
 				aria-expanded={open}
 				onClick={() => setOpen((o) => !o)}
-				className="btn btn-secondary size-11 !p-0"
+				className="bar-pill acct"
 			>
 				<UserRound aria-hidden size={18} />
+				<ChevronDown aria-hidden className="bar-pill-chev" />
 			</button>
 			{open && (
 				<div role="menu" className="absolute right-0 z-50 mt-2 w-56 rounded-xl border border-border bg-surface p-1.5 shadow-lg">

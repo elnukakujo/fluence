@@ -4,9 +4,9 @@ import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Prompt, Support, Work } from "./exerciseCard";
 
-import AutoSizeTextArea from "@/components/ui/textArea/autoSizeTextArea";
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import { evaluateText } from "@/api/process";
 import { getExerciseLevel } from "@/utils/speech_levels";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
@@ -56,24 +56,17 @@ export default function TranslateExercise({ exercise, onFinished }: Omit<Exercis
     };
 
     return (
-        <form className="card flex flex-col space-y-4" onSubmit={handleSubmit}>
-            <section>
-                <h3>{t("textToTranslate")} </h3>
-                <Markdown>{question}</Markdown>
-            </section>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupport")} </h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="translate" attempts={attempts} onSubmit={handleSubmit}>
+            <Prompt label={t("textToTranslate")} text={question} />
+            <Support label={t("textSupport")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-            <div className="index-divider" />
-            <AutoSizeTextArea
+            <Work>
+            <AutoResizeTextArea minRows={3} maxRows={14}
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
-                className={`input ${hasFeedback ? (correct ? 'border-success' : 'border-danger') : ''}`}
+                invalid={hasFeedback && !correct}
+                className={hasFeedback && correct ? "is-success" : ""}
                 placeholder={t("referencePlaceholder")}
                 disabled={correct || attempts >= 3}
             />
@@ -85,6 +78,7 @@ export default function TranslateExercise({ exercise, onFinished }: Omit<Exercis
                 <FeedbackNote verdict={correct ? "correct" : "wrong"} headline={correct ? t("correct") : t("someAnswersIncorrect", { attempt: attempts })} message={feedbackMessage} level={currentLevel}
                     reveal={correct ? { label: t("correctAnswer"), value: answer } : attempts >= 3 ? { label: t("correctAnswerWas"), value: answer } : null} />
             )}
-        </form>
+        </Work>
+        </ExerciseCard>
     )
 }

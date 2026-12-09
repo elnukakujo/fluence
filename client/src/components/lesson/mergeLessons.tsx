@@ -10,6 +10,7 @@ import Field from "@/components/ui/field";
 import InlineError from "@/components/ui/inlineError";
 import ClassicSelectMenu from "@/components/ui/selectMenu/classicSelectMenu";
 
+import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 // Two lessons side by side (read-only) and the merged lesson's editable title, description and level.
 // A survives (keeps its id, shares and collaborators); B's items move into it and B is deleted.
 export default function MergeLessons({ languageId, a, b, levelOptions }: {
@@ -78,7 +79,7 @@ export default function MergeLessons({ languageId, a, b, levelOptions }: {
           </Field>
           <div className="flex gap-2">{use("title", labels.title, "A", a)}{use("title", labels.title, "B", b)}</div>
           <Field label={t("description")}>
-            <textarea className="input min-h-24" value={description} onChange={(e) => setDescription(e.target.value)} />
+            <AutoResizeTextArea minRows={3} maxRows={8} value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           <div className="flex gap-2">{use("description", labels.description, "A", a)}{use("description", labels.description, "B", b)}</div>
           <ClassicSelectMenu className="w-full" label={t("level")} options={levelOptions.map((_, i) => String(i))} optionLabel={(i) => levelOptions[Number(i)]}

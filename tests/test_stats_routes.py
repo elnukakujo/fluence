@@ -42,7 +42,7 @@ def test_today_headline_is_streak_and_today_only(app, db, monkeypatch):
     res = _client(app, token).get("/api/stats/today", headers={"X-Timezone": "UTC"})
     assert res.status_code == 200
     body = res.get_json()
-    assert set(body) == {"streak", "today"} and set(body["today"]) == {"answers", "min", "validated"}
+    assert set(body) == {"streak", "today"} and set(body["today"]) == {"answers", "min", "validated", "date"}
     full = _client(app, token)
     monkeypatch.undo()
     assert full.get("/api/stats/home", headers={"X-Timezone": "UTC"}).get_json()["today"] == body["today"]

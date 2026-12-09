@@ -36,7 +36,7 @@ describe("LocaleSwitcher (interface language, the shared dropdown)", () => {
     await userEvent.click(box());
     const list = await screen.findByRole("listbox");
     expect(within(list).getByText("Other languages")).toBeInTheDocument();
-    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(["ENEnglish", "FRFrançais", "ZH中文"]);
+    expect(within(list).getAllByRole("option").map((o) => o.textContent)).toEqual(["EnglishEN", "FrançaisFR", "中文ZH"]);
   });
 
   it("sets the cookie and refreshes on selection", async () => {

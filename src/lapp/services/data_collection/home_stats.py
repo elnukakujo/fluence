@@ -35,8 +35,10 @@ def heatmap_bands(days: list[int]) -> list[int]:
 @transactional
 def headline(user_id: str, tz: Optional[str] = None, session: Optional[Session] = None) -> dict:
     """Streak and today's answers only (the top bar's goal chip): no per-language review queue, so it stays cheap on every page."""
-    status = status_for(user_id, learner_today(tz), session)
-    return {"streak": status.streak, "today": {"answers": status.answers, "min": prefs_for(user_id, None, session).streak_min_answers, "validated": status.validated}}
+    today = learner_today(tz)
+    status = status_for(user_id, today, session)
+    return {"streak": status.streak, "today": {"answers": status.answers, "min": prefs_for(user_id, None, session).streak_min_answers, "validated": status.validated,
+                                               "date": today.isoformat()}}   # the day the streak counts: the heatmap's "today" cell
 
 
 @transactional

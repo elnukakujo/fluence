@@ -21,9 +21,9 @@ export default function InboxBadge() {
     }, []);
     if (count === 0) return null;
     return (
-        <Link href="/inbox" className="btn btn-secondary relative size-11 shrink-0 !p-0" aria-label={t("inboxCount", { count })}>
+        <Link href="/inbox" className="bar-pill ico relative shrink-0" aria-label={t("inboxCount", { count })}>
             <InboxIcon aria-hidden size={18} />
-            <span aria-hidden className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs text-white">{count}</span>
+            <span aria-hidden className="absolute -right-1 -top-1 min-w-5 rounded-full bg-accent px-1 text-center text-xs text-primary-foreground">{count}</span>
         </Link>
     );
 }

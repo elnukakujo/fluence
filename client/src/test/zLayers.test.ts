@@ -14,7 +14,7 @@ describe("z-layer scale", () => {
         expect(v("select")).toBeLessThan(v("overlay"));
         expect(v("overlay")).toBeLessThan(v("toast"));
     });
-    it.each(["components/ui/dialogs/modal.tsx", "components/ui/dialogs/conflictDialog.tsx", "components/ui/selectMenu/entitySelector.tsx"])(
+    it.each(["components/ui/dialogs/modal.tsx", "components/ui/dialogs/conflictDialog.tsx", "components/ui/selectMenu/entitySelector.tsx", "components/ui/selectMenu/classicSelectMenu.tsx"])(
         "%s uses the overlay layer, no literal z-index", (f) => {
             const src = read(f);
             expect(src).toContain("z-[var(--z-overlay)]");

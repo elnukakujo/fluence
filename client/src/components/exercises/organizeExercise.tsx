@@ -3,7 +3,8 @@
 import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useEffect, useState } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Support, Work } from "./exerciseCard";
+import { scriptLang } from "@/components/ui/richText";
 import shuffle from 'lodash/shuffle';
 import { useTranslations } from "next-intl";
 
@@ -65,67 +66,50 @@ export default function OrganizeExercise({ exercise, onFinished }: Omit<Exercise
         });
     };
 
+    const shownAnswer = scriptLang(answer) ? correctOrder.join("") : answer;   // CJK is written without spaces
+    const open = !correct && attempts < 3;
     return (
-        <form className="card flex flex-col space-y-4" onSubmit={handleSubmit}>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupport")} </h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="organize" attempts={attempts} onSubmit={handleSubmit}>
+            <Support label={t("textSupport")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-            {(!correct && attempts < 3) && (
-                <>
-                    <section className="index-divider">
-                        <h3>{t("wordsToOrganize")}</h3>
-                        <div className="flex flex-wrap gap-2">
-                            {wordsToOrganize.map((word, index) => {
-                                const isSelected = userAnswer.some(item => item.sourceIndex === index);
-                                return (
-                                    <button
-                                        type="button"
-                                        key={index}
-                                        onClick={() => {
-                                            if (isSelected) {
-                                                setUserAnswer(prev => prev.filter(item => item.sourceIndex !== index));
-                                            } else {
-                                                setUserAnswer(prev => [...prev, { word, sourceIndex: index }]);
-                                            }
-                                        }}
-                                        className={`chip transition-transform duration-350 ${isSelected ? 'opacity-40' : ''}`}
-                                        aria-pressed={isSelected}
-                                    >
-                                        {word.trim()}
+            <Work>
+                {open && (
+                    <>
+                        <section>
+                            <p className="lbl">{t("wordsToOrganize")}</p>
+                            <div className="tiles">
+                                {wordsToOrganize.map((word, index) => {
+                                    const isSelected = userAnswer.some(item => item.sourceIndex === index);
+                                    return (
+                                        <button
+                                            type="button" key={index} lang={scriptLang(word)} className="tile" aria-pressed={isSelected}
+                                            onClick={() => setUserAnswer(prev => isSelected ? prev.filter(item => item.sourceIndex !== index) : [...prev, { word, sourceIndex: index }])}
+                                        >
+                                            {word.trim()}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                        <section>
+                            <p className="lbl">{t("yourAnswer")}</p>
+                            <div className="slot" data-ph={t("organizePlaceholder")} data-v={hasFeedback && !correct ? "ko" : undefined}>
+                                {userAnswer.map((item, index) => (
+                                    <button type="button" key={index} lang={scriptLang(item.word)} className="tile sel" onClick={() => setUserAnswer(prev => prev.filter((_, i) => i !== index))}>
+                                        {item.word}
                                     </button>
-                                );
-                            })}
-                        </div>
-                    </section>
-                    <section>
-                        <h3>{t("yourAnswer")} </h3>
-                        <div className="flex flex-wrap gap-2">
-                            {userAnswer.map((item, index) => (
-                                <button
-                                    type="button"
-                                    key={index}
-                                    className="chip bg-accent text-primary-foreground"
-                                    onClick={() => setUserAnswer(prev => prev.filter((_, i) => i !== index))}
-                                >
-                                    {item.word}
-                                </button>
-                            ))}
-                        </div>
-                    </section>
-                    { !correct && attempts < 3 ? (
+                                ))}
+                            </div>
+                        </section>
                         <CheckRow><CheckButton label={t("checkAnswers")} loading={isLoading} /></CheckRow>
-                    ) : null}
-                </>
-            )}
-            {hasFeedback && currentLevel && (
-                <FeedbackNote verdict={correct ? "correct" : "wrong"} headline={correct ? t("correct") : t("someAnswersIncorrect", { attempt: attempts })} message={feedbackMessage} level={currentLevel}
-                    reveal={attempts >= 3 && !correct ? { label: t("correctAnswer"), value: answer } : null} />
-            )}
-        </form>
+                    </>
+                )}
+                {hasFeedback && currentLevel && (
+                    <FeedbackNote verdict={correct ? "correct" : "wrong"} headline={correct ? t("correct") : t("someAnswersIncorrect", { attempt: attempts })} message={feedbackMessage} level={currentLevel}
+                        reveal={attempts >= 3 && !correct ? { label: t("correctAnswer"), value: shownAnswer } : null} />
+                )}
+            </Work>
+        </ExerciseCard>
     );
 }
