@@ -463,7 +463,7 @@ def score_calligraphy():
     calligraphy_id = data.get('calligraphy_id')
     require_write(calligraphy_id)
     return answered(calligraphy_id, data, lambda a: calligraphy_service.update_score(
-        calligraphy_id, a.similarity, duration_ms=a.duration_ms, hint_used=a.hint_used, user_id=current_user_id(),
+        calligraphy_id, a.similarity, duration_ms=a.duration_ms, hint_used=a.hint_used, hints=a.hints, user_id=current_user_id(),
         skill=a.skill, evidence_type=a.evidence_type))
 
 @bp.route('/draw', methods=['POST'])
@@ -471,7 +471,7 @@ def score_calligraphy():
 def draw_calligraphy():
     """Score a calligraphy drawing (shape similarity + stroke-order errors).
 
-    Body: { calligraphy_id, similarity (0..1), stroke_order_errors (int), duration_ms (float), hint_used (bool, optional) }.
+    Body: { calligraphy_id, similarity (0..1), stroke_order_errors (int), duration_ms (float), hint_used (bool, optional), hints (list of hint types, optional) }.
     """
     data = request.json or {}
     calligraphy_id = data.get('calligraphy_id')
@@ -484,4 +484,4 @@ def draw_calligraphy():
     body = {'skill': 'recall', 'evidence_type': 'typed', 'duration_ms': data.get('duration_ms', 0), **data}
     return answered(calligraphy_id, body, lambda a: calligraphy_service.update_score(
         calligraphy_id, score_drawing(a.similarity, stroke_order_errors), duration_ms=a.duration_ms,
-        hint_used=a.hint_used, user_id=current_user_id(), skill=a.skill, evidence_type=a.evidence_type))
+        hint_used=a.hint_used, hints=a.hints, user_id=current_user_id(), skill=a.skill, evidence_type=a.evidence_type))

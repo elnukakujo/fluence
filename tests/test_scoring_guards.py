@@ -37,3 +37,9 @@ def test_every_score_route_goes_through_the_answer_payload(app):
     for rule, fn in routes.items():
         src = inspect.getsource(fn)
         assert (exempt[rule] if rule in exempt else "answered(") in src, rule
+
+
+def test_only_the_engine_holds_the_hint_caps_and_the_hint_table():
+    """RC-25: which hint lowers which kind, and the cap values, live in utils/scoring.py (the numbers in shared/study-constants.json)."""
+    pattern = re.compile(r"HINT_AFFECTS\s*=|EXERCISE_HINTS\s*=|CARD_HINTS\s*=|\[\"hints\"\]\[\"caps\"\]|HINT_CAPS\s*=")
+    assert [str(p) for p, t in _sources() if pattern.search(t)] == []

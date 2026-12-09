@@ -17,7 +17,7 @@ from ..system_data.score import SIDES
 
 SIDE_SKILL = {"front": "recognition", "back": "recall"}   # a face tests one skill
 from ...core.database import db_manager, transactional, resolve_related, stack_related
-from ...utils.scoring import level_for
+from ...utils.scoring import hint_steps, hint_types, level_for
 from ...utils import stack_lists
 
 lesson_service = LessonService()
@@ -286,6 +286,7 @@ class VocabularyService:
         score: float,
         duration_ms: float,
         hint_used: bool = False,
+        hints: Optional[list[str]] = None,       # hint types taken (RC-25); None = an old client, never capped on a card
         user_id: Optional[str] = None,
         side: Optional[str] = None,
         evidence_type: str = "self_grade",
@@ -303,7 +304,8 @@ class VocabularyService:
         previous_score = previous.score if previous else 0.0
         # no side (old clients): both sides; a face tests one skill (front recognition, back recall)
         for sd in ([side] if side else SIDES):
-            updated = score_service.record_side(user_id, voc_id, sd, skill or SIDE_SKILL[sd], score, evidence_type, session=session)
+            updated = score_service.record_side(user_id, voc_id, sd, skill or SIDE_SKILL[sd], score, evidence_type,
+                                                hint_steps=hint_steps("Vocabulary", hints), session=session)
 
         study_activity.record(
             user_id, vocabulary.lesson.language_id, ProgressTrackingDict(
@@ -317,6 +319,7 @@ class VocabularyService:
                 result=updated.score >= previous_score,
                 duration_ms=min(duration_ms, 10*60*1000),
                 hint_used=hint_used,
+                hint_types=hint_types(hints),
             ),
             session=session,
         )

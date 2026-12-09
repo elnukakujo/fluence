@@ -72,7 +72,7 @@ class StudyActivity:
             id=db_manager.generate_new_id(model_class=ProgressTracking, session=session),
             user_id=user_id, language_id=language_id, element_id=answer.element_id, element_type=answer.element_type,
             element_status=answer.element_status, score_before=answer.score_before, score_after=answer.score_after,
-            result=answer.result, duration_ms=answer.duration_ms, hint_used=answer.hint_used, attempt_number=answer.attempt_number,
+            result=answer.result, duration_ms=answer.duration_ms, hint_used=answer.hint_used, hint_types=answer.hint_types, attempt_number=answer.attempt_number,
             daily_goal_reached_before=row.validated, difficulty_before=answer.difficulty_before, difficulty_after=answer.difficulty_after,
             session_id=review_session_id(), card_id=review_card_id() or answer.element_id)
         db_manager.insert(obj=entry, session=session, commit=False)

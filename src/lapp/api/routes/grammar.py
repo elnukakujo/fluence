@@ -367,5 +367,5 @@ def score_grammar():
     grammar_id = data.get('grammar_id')
     require_write(grammar_id)
     return answered(grammar_id, data, lambda a: grammar_service.update_score(
-        grammar_id, a.similarity, duration_ms=a.duration_ms, hint_used=a.hint_used, user_id=current_user_id(),
+        grammar_id, a.similarity, duration_ms=a.duration_ms, hint_used=a.hint_used, hints=a.hints, user_id=current_user_id(),
         skill=a.skill, evidence_type=a.evidence_type))

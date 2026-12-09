@@ -388,9 +388,10 @@ def score_exercise():
                 final: {type: boolean, description: "false posts nothing"}
                 duration_ms: {type: integer}
                 hint_used: {type: boolean}
+                hints: {type: array, items: {type: string, enum: [vocabulary, grammar, calligraphy, any]}, description: "hint types taken; each caps only the credited elements of its kind (absent + hint_used = any)"}
     responses:
         200:
-            description: "{success, correct, total, summary}; summary = {before, after, level, level_up}: the mean score change of the elements it credited, for the bar under the card"
+            description: "{success, correct, total, summary}; summary = {before, after, level, level_up, parts}: the mean score change of the elements it credited, for the bar under the card, and one part per element {element_id, kind, label, before, after, level_before, level_after, capped, hint_capped}"
         400:
             description: Invalid body, or a result names an element the exercise is not linked to
         404:
@@ -405,7 +406,7 @@ def score_exercise():
             return jsonify({'success': True, 'credited': False})
         counts = exercise_service.credit(
             exercise_id, [r.model_dump() for r in answer.results], user_id=current_user_id(),
-            duration_ms=answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt)
+            duration_ms=answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     if counts is None:
@@ -447,7 +448,7 @@ def override_exercise(exercise_id: str):
     try:
         answer = parse_exercise_answer(data)
         out = exercise_service.override(exercise_id, current_user_id(), str(attempt_id), [r.model_dump() for r in answer.results],
-                                        answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt)
+                                        answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     if out is None:
