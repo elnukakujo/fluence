@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getAvailableLanguages } from "@/api/language";
-import { onPendingChange, pendingOf } from "@/lib/review/pending";
+import { languagesOf, onPendingChange, pendingOf } from "@/lib/review/pending";
 import type { ResumeEntry } from "@/api/review";
 import type Language from "@/interface/containers/Language";
 
@@ -15,7 +14,7 @@ export function usePendingReviews(userId: string | null) {
 		if (!userId) return;
 		let live = true;
 		const load = async () => {
-			const languages: Language[] = await getAvailableLanguages(userId).catch(() => []);
+			const languages = await languagesOf(userId);
 			const entries = await Promise.all(languages.map((l) => pendingOf(l.id!)));
 			if (!live) return;
 			setState({ languages, pending: languages.flatMap((language, i) => (entries[i] ? [{ language, entry: entries[i]! }] : [])), ready: true });
