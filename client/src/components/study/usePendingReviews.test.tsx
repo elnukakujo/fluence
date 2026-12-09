@@ -2,8 +2,8 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/api/language", () => ({ getAvailableLanguages: async () => [{ id: "a", name: "Japanese" }, { id: "b", name: "German" }, { id: "c", name: "Thai" }] }));
 vi.mock("@/lib/review/pending", () => ({
+	languagesOf: async () => [{ id: "a", name: "Japanese" }, { id: "b", name: "German" }, { id: "c", name: "Thai" }],
 	pendingOf: async (id: string) => (id === "a" || id === "c" ? { scope_key: "daily", session_id: "s", done: 1, total: 4, name: null } : null),
 	onPendingChange: () => () => {},
 }));

@@ -24,6 +24,22 @@ def stats_home():
     return jsonify(home_stats.home(user_id, prefs_for(user_id).timezone))
 
 
+@bp.route('/today', methods=['GET'])
+@login_required
+def stats_today():
+    """Streak and today's answers against the minimum: the part of `/home` the top bar needs, without the per-language numbers.
+    ---
+    tags:
+      - stats
+    responses:
+      200:
+        description: "{streak, today: {answers, min, validated}}"
+    """
+    user_id = current_user_id()
+    remember_timezone(user_id, request.headers.get('X-Timezone'))
+    return jsonify(home_stats.headline(user_id, prefs_for(user_id).timezone))
+
+
 @bp.route('/<language_id>/summary', methods=['GET'])
 @login_required
 def stats_language_summary(language_id: str):

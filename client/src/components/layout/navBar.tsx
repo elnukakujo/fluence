@@ -12,10 +12,9 @@ import ImportsIndicator from "@/components/ingestion/importsIndicator";
 import InboxBadge from "@/components/layout/inboxBadge";
 import GoalChip from "@/components/layout/goalChip";
 import TabBar from "@/components/layout/tabBar";
-import SubHeader from "@/components/layout/subHeader";
 import { useCrumbTitles } from "@/components/layout/useCrumbTitles";
 import { usePendingReviews } from "@/components/study/usePendingReviews";
-import { parentOf, tabOf } from "@/lib/navTree";
+import { inSession, parentOf, tabOf } from "@/lib/navTree";
 
 const links = [
 	{ href: "/", key: "home", tab: "home" },
@@ -28,7 +27,8 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 	const t = useTranslations("navBar");
 	const pathname = usePathname();
 	const [searchOpen, setSearchOpen] = useState(false);
-	const { pending } = usePendingReviews(currentUserId);
+	const { pending: all } = usePendingReviews(currentUserId);
+	const pending = inSession(pathname) ? [] : all;     // inside a review nothing else asks for attention
 	const parent = (parentOf(pathname, { phone: true }) as string | null) ?? "/";
 	const parentTitle = useCrumbTitles([parent])[parent];
 
@@ -42,7 +42,7 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 			<header className="sticky top-0 z-50 border-b border-border bg-surface/90 backdrop-blur-md">
 				<div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
 					<div className="flex min-w-0 shrink-0 items-center gap-2">
-						{/* Phone Back: the parent page, named; desktop has the labelled pill in the sub-header */}
+						{/* Phone Back: the parent page, named; desktop uses the in-page breadcrumbs (PageTrail) */}
 						{showBack && currentUserId && (
 							<Link href={parent} aria-label={t("backTo", { name: parentTitle })} className="btn btn-secondary size-11 shrink-0 !p-0 md:hidden"><ArrowLeft aria-hidden size={18} /></Link>
 						)}
@@ -92,7 +92,6 @@ export default function NavBar({ currentUserId }: { currentUserId: string | null
 				)}
 			</header>
 
-			{currentUserId && pathname !== "/" && <SubHeader path={pathname} pendingCount={pending.length} />}
 			{currentUserId && <TabBar pendingCount={pending.length} />}
 		</>
 	);
