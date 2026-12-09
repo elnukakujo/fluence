@@ -90,7 +90,12 @@ export default function ReviewSession({ items, options }: { items: SessionItem[]
     const finish = () => {          // the queue's last card was answered: the day counts for the streak, once
         if (finishedRef.current || !languageId || options?.completeOnFinish === false) return;
         finishedRef.current = true;
-        completeReview(languageId, queue.length).then((r) => setStreak(r.just_validated ? r.streak : null)).catch(() => { finishedRef.current = false; });
+        const attempt = (n: number): Promise<void> => completeReview(languageId, queue.length).then((r) => setStreak(r.just_validated ? r.streak : null)).catch((e) => {
+            console.error("Completing the review failed", e);     // never swallowed
+            if (n < 3) return new Promise((r) => setTimeout(r, 800 * n)).then(() => attempt(n + 1));      // a server error must not cost the learner the streak day (the call is idempotent)
+            finishedRef.current = false;                          // gave up: the next render tries once more
+        });
+        attempt(1);
     };
     const againHref = typeof window !== "undefined" ? window.location.pathname + window.location.search : undefined;   // the same queue page, reloaded: a fresh queue
     const last = remaining.length === 1;
