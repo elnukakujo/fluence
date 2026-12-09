@@ -367,12 +367,10 @@
   "tipTitle": "Tip",
   "tipSubtitle": "What this exercise rests on",
   "tipLoading": "Loading…",
-  "tipEmpty": "Nothing is linked to this exercise.",
   "tipVocabulary": "Vocabulary",
   "tipCalligraphy": "Characters",
   "hintTitle": "Hint",
-  "hintSubtitle": "What this exercise rests on. Each step lowers the best grade you can earn.",
-  "hintMoreAvailable": "Press Hint again for the words and characters.",
+  "hintSubtitle": "The grammar sheet this exercise rests on.",
   "reviewAssociations": "Associations (vocabulary, grammar, calligraphy)",
   "reviewRedoGo": "Rebuild"
 }

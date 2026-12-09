@@ -86,12 +86,13 @@ describe("review card: type the word", () => {
         expect(api.updateScoreById).toHaveBeenCalledWith("voc_1", expect.objectContaining({ similarity: 0, hintUsed: false, side: "back", skill: "recall", evidence: "typed" }));
     });
 
-    it("a hint caps what a right answer can earn", async () => {
+    it("a hint does not change the grade the client posts: the types go with it and the server caps it", async () => {
         render(<ReviewFlashCard cards={[voc("back")]} />);
-        await userEvent.click(screen.getByRole("button", { name: "Hint" }));
+        await userEvent.click(screen.getByRole("button", { name: /^Hint/ }));
+        await userEvent.click(screen.getByRole("menuitem", { name: /Shape/ }));
         await userEvent.type(screen.getByLabelText("Type the word"), "猫");
         await userEvent.click(screen.getByRole("button", { name: "Check" }));
-        expect(api.updateScoreById).toHaveBeenCalledWith("voc_1", expect.objectContaining({ similarity: 0.75, hintUsed: true, side: "back", skill: "recall", evidence: "typed" }));
+        expect(api.updateScoreById).toHaveBeenCalledWith("voc_1", expect.objectContaining({ similarity: 1, hintUsed: true, hints: ["shape"], side: "back", skill: "recall", evidence: "typed" }));
     });
 
     it("flip instead falls back to the normal card", async () => {

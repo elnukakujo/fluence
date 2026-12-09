@@ -20,7 +20,7 @@ function ExerciseBody({ c }: { c: RendererCtx<Exercise> }) {
     const tStudy = useTranslations("study");
     return (
         <>
-            <div className="flex flex-wrap items-center justify-between gap-2"><ExerciseHint exercise={c.item} /><div className="flex items-start gap-2">{c.editButton}{c.deleteButton}</div></div>   {/* Tip, Edit and Delete on one row */}
+            <ExerciseHint exercise={c.item} trailing={<div className="flex items-start gap-2">{c.editButton}{c.deleteButton}</div>} />   {/* Hint, Edit and Delete on one row, the tray under it */}
             <RunnerBoundary key={c.item.id} exerciseId={c.item.id} onSkip={() => c.onReplace(null)} message={t("exerciseBroken")} skipLabel={t("skipBroken")}>
                 <ExerciseRunner exercise={c.item} gaveUp={c.gaveUp} onFinished={c.onExerciseFinished} />
             </RunnerBoundary>
