@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTimes, faChevronDown } from "@fortawesome/free-solid-svg-icons";
+import { faTimes, faChevronDown, faCheck } from "@fortawesome/free-solid-svg-icons";
 import { useTranslations } from "next-intl";
 import EmptyState from "@/components/ui/emptyState";
 
@@ -41,6 +41,13 @@ export default function ClassicSelectMenu({
   lang,
   popupEnd = false,
   compact = false,
+  variant = "field",
+  triggerContent,
+  triggerIcon,
+  sheetBelow,
+  footer,
+  optionLang,
+  optionBadge,
 }: {
   label?: string;
   /** The accessible name when there is no visible label (a dropdown inside a table row or a toolbar). */
@@ -81,6 +88,20 @@ export default function ClassicSelectMenu({
   popupEnd?: boolean;
   /** A control inside a bar: 44 px tall, one line, the typing box takes no width of its own. */
   compact?: boolean;
+  /** `trigger`: a pill button (a control in a bar) instead of the typing box. Same list, same keys; Enter, Space or ArrowDown opens it. */
+  variant?: "field" | "trigger";
+  /** What the pill shows for the chosen value (default: its label). */
+  triggerContent?: (value: string) => ReactNode;
+  /** An icon before the pill's content. */
+  triggerIcon?: ReactNode;
+  /** Below this viewport width (px) the list is a bottom sheet with a scrim and a close button, not a popover. */
+  sheetBelow?: number;
+  /** Text under the options (inside the popover or the sheet). */
+  footer?: ReactNode;
+  /** The `lang` of an option's text (a language shown in its own script). */
+  optionLang?: (value: string) => string | undefined;
+  /** A small code badge at the right of an option. */
+  optionBadge?: (value: string) => string | undefined;
 }) {
   const t = useTranslations("ui");
   const [isOpen, setIsOpen] = useState(false);
@@ -89,6 +110,16 @@ export default function ClassicSelectMenu({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const isTrigger = variant === "trigger";
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    if (!sheetBelow || typeof matchMedia === "undefined") return;
+    const mq = matchMedia(`(max-width: ${sheetBelow - 1}px)`);
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, [sheetBelow]);
   const uid = useId();
   const id = `${uid}-input`;
   const listId = `${uid}-list`;
@@ -144,8 +175,9 @@ export default function ClassicSelectMenu({
     inputRef.current?.focus();
   };
 
-  const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     const last = visible.flat.length - 1;
+    if (isTrigger && e.key === " ") { e.preventDefault(); if (!isOpen) setIsOpen(true); else { const opt = visible.flat[active]; if (opt !== undefined) choose(opt); } return; }
     if (e.key === "ArrowDown") { e.preventDefault(); if (!isOpen) setIsOpen(true); else setActive((a) => Math.min(last, a + 1)); }
     else if (e.key === "ArrowUp") { e.preventDefault(); if (!isOpen) setIsOpen(true); else setActive((a) => Math.max(0, a - 1)); }
     else if (e.key === "Home" && isOpen) { e.preventDefault(); setActive(0); }
@@ -167,7 +199,18 @@ export default function ClassicSelectMenu({
         </label>
       )}
 
-      {/* Trigger box */}
+      {isTrigger ? (
+        <button
+          id={id} type="button" role="combobox" aria-haspopup="listbox" aria-expanded={isOpen} aria-controls={listId} aria-label={label ? undefined : ariaLabel}
+          aria-activedescendant={isOpen && visible.flat.length ? `${uid}-opt-${active}` : undefined} disabled={disabled}
+          className={`bar-pill ${valueClassName}`} onClick={() => setIsOpen((o) => !o)} onKeyDown={onKeyDown}
+        >
+          {triggerIcon}
+          <span>{triggerContent?.(singleValue) ?? formatLabel(singleValue)}</span>
+          <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" className="bar-pill-chev" />
+        </button>
+      ) : (
+      /* Trigger box */
       <div
         onClick={() => { if (!disabled) { setIsOpen(true); inputRef.current?.focus(); } }}
         className={`
@@ -223,11 +266,13 @@ export default function ClassicSelectMenu({
         <FontAwesomeIcon icon={faChevronDown} aria-hidden="true"
           className={`${clearable && singleValue !== "" ? "" : "ml-auto"} flex-shrink-0 text-muted text-xs transition-transform ${isOpen ? "rotate-180" : ""}`} />
       </div>
+      )}
 
       {/* Dropdown */}
       {isOpen && (
+        <PopupFrame sheet={isTrigger && narrow && !!sheetBelow} title={label ?? ariaLabel} onClose={() => setIsOpen(false)} wrapped={isTrigger} popupEnd={popupEnd} footer={footer} closeLabel={t("close")} z={`z-[var(--z-select)]`}>
         <div ref={listRef} id={listId} role="listbox" aria-multiselectable={multiple} aria-label={label ?? ariaLabel}
-          className={`card absolute top-full z-[var(--z-select)] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md ${popupEnd ? "right-0 w-60 max-w-[calc(100vw-1rem)]" : "left-0 right-0"}`}>
+          className={isTrigger ? "max-h-[min(24rem,60vh)] overflow-y-auto" : `card absolute top-full z-[var(--z-select)] mt-1 max-h-72 min-w-48 overflow-y-auto p-0 shadow-md ${popupEnd ? "right-0 w-60 max-w-[calc(100vw-1rem)]" : "left-0 right-0"}`}>
           {visible.flat.length === 0 && !canCreate ? (
             <EmptyState className="px-3 py-2 text-sm">{t("noMatchingOptions")}</EmptyState>
           ) : (
@@ -248,11 +293,12 @@ export default function ClassicSelectMenu({
                       role="option"
                       tabIndex={-1}
                       aria-selected={isSelected}
+                      lang={optionLang?.(option)}
                       onMouseDown={(e) => e.preventDefault()}
                       onMouseEnter={() => setActive(i)}
                       onClick={() => choose(option)}
                       className={`
-                        flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors
+                        flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors ${isTrigger ? "min-h-13 px-4 text-[1.0625rem]" : ""}
                         ${isSelected ? "text-accent-text font-medium" : "text-foreground"} ${i === active ? "bg-accent-soft" : ""}
                       `}
                     >
@@ -263,7 +309,8 @@ export default function ClassicSelectMenu({
                         </span>
                         {hint && <span className="truncate text-xs font-normal text-muted">{hint}</span>}
                       </span>
-                      {isSelected && <span className="h-2 w-2 rounded-full bg-accent flex-shrink-0" aria-hidden="true" />}
+                      {optionBadge?.(option) && <span className="rounded-md border border-border px-1.5 text-xs font-bold tracking-wide text-accent-text">{optionBadge(option)}</span>}
+                      {isSelected && (isTrigger ? <FontAwesomeIcon icon={faCheck} className="h-3.5 w-3.5 flex-shrink-0 text-accent-text" aria-hidden="true" /> : <span className="h-2 w-2 rounded-full bg-accent flex-shrink-0" aria-hidden="true" />)}
                     </button>
                   );
                 })}
@@ -278,7 +325,38 @@ export default function ClassicSelectMenu({
             </button>
           )}
         </div>
+        </PopupFrame>
       )}
+    </div>
+  );
+}
+
+/** Where the list sits: the plain box for the field variant; for the pill a popover with the footer under it, or (on a phone) a bottom sheet over a scrim. */
+function PopupFrame({ sheet, wrapped, popupEnd, title, footer, closeLabel, onClose, z, children }: {
+  sheet: boolean; wrapped: boolean; popupEnd: boolean; title?: string; footer?: ReactNode; closeLabel: string; onClose: () => void; z: string; children: ReactNode;
+}) {
+  if (!wrapped) return <>{children}</>;
+  const note = footer ? <p className="border-t border-border bg-accent-soft/40 px-4 py-2.5 text-[0.8125rem] text-muted">{footer}</p> : null;
+  if (sheet) {
+    return (
+      <>
+        <div className="fixed inset-0 z-[var(--z-overlay)] bg-foreground/45" onClick={onClose} aria-hidden="true" />
+        <div role="dialog" aria-modal="true" aria-label={title} className="bar-sheet fixed inset-x-0 bottom-0 z-[var(--z-overlay)] rounded-t-[1.25rem] border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] shadow-2xl">
+          <div className="mx-auto mt-2 h-1 w-9 rounded bg-border" aria-hidden="true" />
+          <div className="flex items-center justify-between pl-4 pr-2">
+            <b className="font-serif text-lg">{title}</b>
+            <button type="button" className="iconbtn border-transparent" aria-label={closeLabel} onClick={onClose}><FontAwesomeIcon icon={faTimes} aria-hidden="true" /></button>
+          </div>
+          {children}
+          {note}
+        </div>
+      </>
+    );
+  }
+  return (
+    <div className={`card absolute top-full ${z} mt-1.5 overflow-hidden rounded-2xl p-0 shadow-lg ${popupEnd ? "right-0 w-[min(18.75rem,calc(100vw-1rem))]" : "left-0 right-0"}`}>
+      {children}
+      {note}
     </div>
   );
 }

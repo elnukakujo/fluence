@@ -567,6 +567,18 @@
   .iconbtn:hover { background: var(--accent-soft); }
   .iconbtn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
 
+  /* the pill of a bar control (language, streak, account, inbox): one shape, 44px, quiet at rest */
+  .bar-pill { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2.75rem; min-width: 2.75rem; padding: 0 0.75rem; border: 1px solid transparent; border-radius: 9999px; background: transparent; font-size: 0.875rem; font-weight: 600; color: var(--foreground); cursor: pointer; white-space: nowrap; transition: background-color 0.15s, border-color 0.15s; }
+  .bar-pill:hover:not(:disabled) { background: var(--accent-soft); }
+  .bar-pill[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .bar-pill svg { color: var(--accent-text); }
+  .bar-pill .bar-pill-chev { width: 0.75rem; height: 0.75rem; color: var(--muted); transition: transform 0.15s; }
+  .bar-pill[aria-expanded="true"] .bar-pill-chev { transform: rotate(180deg); }
+  .bar-pill.ico { padding: 0; } .bar-pill.ico svg { color: var(--foreground); }
+  .bar-sheet { animation: sheet-up 0.2s ease-out; }
+  @keyframes sheet-up { from { transform: translateY(1.5rem); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .bar-sheet, .bar-pill, .bar-pill .bar-pill-chev { animation: none; transition: none; } }
+
   /* AutoResizeTextArea (components/ui/textArea): a plain rounded field, the browser's own resize grip, grows with its text. */
   .art {
     --pad-y: 0.625rem;
