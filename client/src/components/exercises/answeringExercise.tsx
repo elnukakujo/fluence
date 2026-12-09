@@ -3,7 +3,7 @@
 import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useEffect, useState } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Prompt, Support, Work } from "./exerciseCard";
 import { useTranslations } from "next-intl";
 
 import { evaluateText } from "@/api/process";
@@ -58,20 +58,12 @@ export default function AnsweringExercise({ exercise, onFinished }: Omit<Exercis
     };
 
     return (
-        <form className="card flex flex-col space-y-2" onSubmit={handleSubmit}>
-            <section>
-                <h3>{t("question")}</h3>
-                <Markdown>{question}</Markdown>
-            </section>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupport")} </h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="answering" attempts={attempts} onSubmit={handleSubmit}>
+            <Prompt label={t("question")} text={question} />
+            <Support label={t("textSupport")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-            <div className="index-divider" />
+            <Work>
             <AutoResizeTextArea minRows={3} maxRows={14}
                 value={userAnswer}
                 onChange={(e) => setUserAnswer(e.target.value)}
@@ -85,6 +77,7 @@ export default function AnsweringExercise({ exercise, onFinished }: Omit<Exercis
                 <FeedbackNote verdict={correct ? "correct" : "wrong"} headline={correct ? t("correct") : t("someAnswersIncorrect", { attempt: attempts })} message={feedbackMessage} level={currentLevel}
                     reveal={correct || attempts >= 3 ? { label: t("correctAnswer"), value: answer } : null} />
             )}
-        </form>
+        </Work>
+        </ExerciseCard>
     );
 }

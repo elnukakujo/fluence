@@ -4,7 +4,9 @@ import { useFinished, type ExerciseRunnerProps } from "./exerciseFinish";
 import type Exercise from "@/interface/features/Exercise";
 import { useEffect, useState } from "react";
 import { useRef } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Support, Work } from "./exerciseCard";
+import { FeedbackPanel } from "./evaluatedFrame";
+import { scriptLang } from "@/components/ui/richText";
 import { useTranslations } from "next-intl";
 import { creditExercise } from "./creditExercise";
 import shuffle from 'lodash/shuffle';
@@ -117,77 +119,55 @@ export default function MatchingExercise({ exercise, onFinished }: Omit<Exercise
     }, [isSuccess, exercise]);
 
     return (
-        <form className="card flex flex-col space-y-4">
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupport")} </h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="matching" attempts={Math.min(3, Math.max(0, 3 - attempts))}>
+            <Support label={t("textSupport")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-
-            {(!isSuccess && attempts > 0) &&
-                <section className={`index-divider w-full max-w-[32rem] mx-auto flex flex-row space-x-5 ${shake ? 'animate-shake' : ''}`}>
-                    {Array.from({ length: numColumns }, (_, colIndex) => (
-                        <div key={colIndex} className="flex flex-col space-y-2 justify-around mb-2 flex-1">
-                            {shuffledPairs.map((row, rowIndex) => {
-                                const item = row[colIndex];
-                                const isSelected = selection.includes(item);
-                                const order = matchOrder.get(itemKey(item));
-                                const isMatched = order !== undefined;
-                                return (
-                                    <button
-                                        type="button"
-                                        key={rowIndex}
-                                        onClick={() => handleClick(item)}
-                                        className={`chip w-fit transition-transform duration-150 ${
-                                            isMatched
-                                                ? 'border border-success/40 bg-success/10 text-success cursor-default'
-                                                : isSelected
-                                                    ? 'bg-accent text-primary-foreground scale-105'
-                                                    : ''
-                                        }`}
-                                        disabled={
-                                            isMatched ||
-                                            selection.map(sel => sel.column).includes(colIndex) ||
-                                            attempts < 0
-                                        }
-                                    >
-                                        {isMatched && (
-                                            <span className="badge bg-success/20 text-success">{order! + 1}</span>
-                                        )}
-                                        {item.value}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    ))}
-                </section>
-            }
-
-            {attempts <= 2 && attempts > 0 && !isSuccess && (
-                <div className="card mt-4 border-danger/30 bg-danger/10 text-danger">
-                    <p>{t("attemptsLeftMatching", { attempts })}</p>
-                </div>
-            )}
-
-            {attempts < 0 && (
-                <div className="card mt-4 border-danger/30 bg-danger/10 text-danger">
-                    <p>{t("outOfAttempts")}</p>
-                    <ul>
-                        {pairs.map((pair, index) => (
-                            <li key={index}>{pair.map(item => item.value).join(' - ')}</li>
+            <Work>
+                {(!isSuccess && attempts > 0) &&
+                    <section className={`mt ${shake ? 'animate-shake' : ''}`}>
+                        {Array.from({ length: numColumns }, (_, colIndex) => (
+                            <div key={colIndex} className="col">
+                                {shuffledPairs.map((row, rowIndex) => {
+                                    const item = row[colIndex];
+                                    const isSelected = selection.includes(item);
+                                    const order = matchOrder.get(itemKey(item));
+                                    const isMatched = order !== undefined;
+                                    return (
+                                        <button
+                                            type="button" key={rowIndex} onClick={() => handleClick(item)} lang={scriptLang(item.value)}
+                                            className="opt" aria-pressed={isSelected} data-v={isMatched ? "ok" : undefined}
+                                            disabled={isMatched || selection.map(sel => sel.column).includes(colIndex) || attempts < 0}
+                                        >
+                                            <span>{item.value}</span>
+                                            {isMatched && <span className="num" aria-label={String(order! + 1)}>{order! + 1}</span>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         ))}
-                    </ul>
-                </div>
-            )}
+                    </section>
+                }
 
-            {isSuccess && (
-                <div className="card mt-4 border-success/30 bg-success/10 text-success">
-                    <p>{t("wellDone")}</p>
-                </div>
-            )}
-        </form>
+                {attempts <= 2 && attempts > 0 && !isSuccess && (
+                    <FeedbackPanel correct={false}><p>{t("attemptsLeftMatching", { attempts })}</p></FeedbackPanel>
+                )}
+
+                {attempts < 0 && (
+                    <FeedbackPanel correct={false}>
+                        <p>{t("outOfAttempts")}</p>
+                        <ul className="xc-solution">
+                            {pairs.map((pair, index) => (
+                                <li key={index}>{pair.map(item => item.value).join(' - ')}</li>
+                            ))}
+                        </ul>
+                    </FeedbackPanel>
+                )}
+
+                {isSuccess && (
+                    <FeedbackPanel correct><p>{t("wellDone")}</p></FeedbackPanel>
+                )}
+            </Work>
+        </ExerciseCard>
     );
 }

@@ -13,6 +13,8 @@ import { useLineAudio } from "./lineAudio";
 import LineAudioButton from "./lineAudioButton";
 import GenerateAudioButton from "./generateAudioButton";
 import { CheckButton, FeedbackPanel } from "./evaluatedFrame";
+import ExerciseCard, { Prompt, Work } from "./exerciseCard";
+import { scriptLang } from "@/components/ui/richText";
 import { HintSlot, CheckRow } from "./hintSlot";
 
 type DictationContent = { lines: { text: string; audioIndex: number | null }[] };
@@ -32,7 +34,7 @@ export default function DictationExercise({ exercise, onFinished }: Omit<Exercis
     useEffect(() => { setIndex(0); setTyped([]); setDone(false); setFeedback(null); startTimeRef.current = performance.now(); }, [exercise]);
 
     if (!lines.length) return null;
-    if (exercise.needs?.length) return <div className="card"><h3>{exercise.question}</h3><p>{t("dictationNeedsAudio")}</p><GenerateAudioButton exercise={exercise} /></div>;
+    if (exercise.needs?.length) return <ExerciseCard type="dictation"><Prompt label={t("question")} text={exercise.question} /><p>{t("dictationNeedsAudio")}</p><GenerateAudioButton exercise={exercise} /></ExerciseCard>;
     const last = index === lines.length - 1;
     const set = (v: string) => setTyped((a) => { const n = [...a]; n[index] = v; return n; });
 
@@ -56,29 +58,31 @@ export default function DictationExercise({ exercise, onFinished }: Omit<Exercis
     };
 
     return (
-        <div className="card flex flex-col space-y-4">
-            <h3>{exercise.question}</h3>
+        <ExerciseCard type="dictation">
+            <Prompt label={t("question")} text={exercise.question} />
             <ElementMediaCard element={{ ...exercise, audio_files: [] }} />   {/* the per-line control is the only audio */}
             <HintSlot />
-            {!done ? (
-                <section className="flex flex-col gap-3">
-                    <p className="text-xs">{t("lineOf", { current: index + 1, total: lines.length })}</p>
-                    <LineAudioButton audio={audio} line={lines[index]} label={t("readingLinePlay", { n: index + 1 })} />
-                    <AutoResizeTextArea minRows={1} maxRows={4} resize="none" value={typed[index] ?? ""} onChange={(e) => set(e.target.value)} placeholder={t("dictationPlaceholder")} />
-                    {last ? (
-                        <CheckRow><CheckButton label={t("checkAnswer")} loading={loading} type="button" onClick={submit} /></CheckRow>
-                    ) : (
-                        <button type="button" className="btn btn-primary" onClick={() => setIndex(index + 1)}>{t("nextLine")}</button>
-                    )}
-                </section>
-            ) : feedback && (
-                <FeedbackPanel correct={feedback.correct}>
-                    <h3>{feedback.level}</h3>
-                    {feedback.message && <p>{feedback.message}</p>}
-                    <p>{t("correctAnswer")} {exercise.answer}</p>
-                </FeedbackPanel>
-            )}
+            <Work>
+                {!done ? (
+                    <section className="flex flex-col gap-3">
+                        <p className="lbl">{t("lineOf", { current: index + 1, total: lines.length })}</p>
+                        <div><LineAudioButton audio={audio} line={lines[index]} label={t("readingLinePlay", { n: index + 1 })} /></div>
+                        <AutoResizeTextArea minRows={1} maxRows={4} resize="none" value={typed[index] ?? ""} onChange={(e) => set(e.target.value)} placeholder={t("dictationPlaceholder")} />
+                        {last ? (
+                            <CheckRow><CheckButton label={t("checkAnswer")} loading={loading} type="button" onClick={submit} /></CheckRow>
+                        ) : (
+                            <button type="button" className="btn btn-primary" onClick={() => setIndex(index + 1)}>{t("nextLine")}</button>
+                        )}
+                    </section>
+                ) : feedback && (
+                    <FeedbackPanel correct={feedback.correct}>
+                        <p>{feedback.level}</p>
+                        {feedback.message && <p>{feedback.message}</p>}
+                        <div><p className="lbl">{t("correctAnswer")}</p><div className="xc-solution" lang={scriptLang(exercise.answer ?? "")}>{exercise.answer}</div></div>
+                    </FeedbackPanel>
+                )}
+            </Work>
             {audio.toast}
-        </div>
+        </ExerciseCard>
     );
 }

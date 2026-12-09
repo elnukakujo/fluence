@@ -6,9 +6,9 @@ import { useAttemptScoring } from "./useAttemptScoring";
 import { blankQuality } from "@/utils/typedAnswer";
 import type Exercise from "@/interface/features/Exercise";
 import { useEffect, useState } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Support, Work } from "./exerciseCard";
+import BlankText from "./blankText";
 import { useTranslations } from "next-intl";
-import AutoWidthInput from "@/components/ui/input/autoWidthInput";
 import { getExerciseLevel } from "@/utils/speech_levels";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
 import MissingContentNotice from "./missingContentNotice";
@@ -65,67 +65,40 @@ export default function TypeInTheBlankExercise({ exercise, onFinished }: Omit<Ex
         });
     };
 
-    const renderSegmentText = (part: string, key: string) => {
-        return part.split("\n").flatMap((piece, j) => j === 0
-            ? [<span key={`${key}-${j}`}>{piece}</span>]
-            : [<hr key={`${key}-${j}-hr`} className="index-divider w-full my-2" />, <span key={`${key}-${j}`}>{piece}</span>]
-        );
-    };
-
-    const renderSegments = () => {
-        return segments.flatMap((part, i) => {
-            if (i === segments.length - 1) return renderSegmentText(part, `t-${i}`);
-            const idx = i;
-            return [
-                ...renderSegmentText(part, `t-${i}`),
-                <AutoWidthInput
-                    key={`blank-${idx}`}
-                    value={filledAnswers[idx] ?? ''}
+    const gap = (idx: number, w: number) => {
+        const wrong = hasFeedback && !correct && (filledAnswers[idx] ?? "").trim() !== correctAnswers[idx];
+        const v = correct ? "ok" : hasFeedback ? (wrong ? "ko" : "ok") : undefined;
+        return (
+            <>
+                <input
+                    type="text" className="gp" style={{ "--w": `${w}em` } as React.CSSProperties} data-v={v} aria-label={t("blankN", { n: idx + 1 })}
+                    value={filledAnswers[idx] ?? ""} disabled={correct || attempts >= 3} autoComplete="off" autoCapitalize="off" spellCheck={false}
                     onChange={(e) => {
                         if (attempts >= 3) return;
                         const val = e.target.value;
-                        setFilledAnswers(prev => {
-                            const next = [...prev];
-                            next[idx] = val;
-                            return next;
-                        });
+                        setFilledAnswers(prev => { const next = [...prev]; next[idx] = val; return next; });
                     }}
-                    disabled={correct || attempts >= 3}
-                    className={`input inline-block mx-1 text-center ${
-                        hasFeedback
-                        ? correct
-                            ? 'border-success text-success'
-                            : 'border-danger text-danger'
-                        : ''
-                    }`}
                 />
-            ];
-        });
+                {wrong && attempts >= 3 && <span className="exp">→ {correctAnswers[idx]}</span>}
+            </>
+        );
     };
 
     return (
-        <form className="card flex flex-col space-y-4" onSubmit={handleSubmit}>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupportColon")}</h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="type_in_the_blank" attempts={attempts} onSubmit={handleSubmit}>
+            <Support label={t("textSupportColon")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-
-            <div className="index-divider flex flex-row flex-wrap items-center">
-                {renderSegments()}
-            </div>
-
-            {!correct && attempts < 3 && (
-                <CheckRow><CheckButton label={t("checkAnswers")} loading={isLoading} /></CheckRow>
-            )}
-
-            {hasFeedback && (
-                <FeedbackNote verdict={correct ? "correct" : "wrong"} headline={correct ? t("wellDone") : t("someAnswersIncorrect", { attempt: attempts })} message={feedbackMessage} level={currentLevel}
-                    reveal={attempts >= 3 && !correct ? { label: t("correctAnswersLabel"), value: <span className="flex gap-2 mt-1">{correctAnswers.map((ans, i) => <span key={i} className="badge">{ans}</span>)}</span> } : null} />
-            )}
-        </form>
+            <Work>
+                <BlankText segments={segments} answers={correctAnswers} renderGap={gap} />
+                {!correct && attempts < 3 && (
+                    <CheckRow><CheckButton label={t("checkAnswers")} loading={isLoading} /></CheckRow>
+                )}
+                {hasFeedback && (
+                    <FeedbackNote verdict={correct ? "correct" : "wrong"} headline={correct ? t("wellDone") : t("someAnswersIncorrect", { attempt: attempts })} message={feedbackMessage} level={currentLevel}
+                        reveal={attempts >= 3 && !correct ? { label: t("correctAnswersLabel"), value: correctAnswers.join(", ") } : null} />
+                )}
+            </Work>
+        </ExerciseCard>
     );
 }

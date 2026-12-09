@@ -2,7 +2,9 @@
 
 import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useState } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Prompt, Support, Work } from "./exerciseCard";
+import OptionList from "./optionList";
+import { FeedbackPanel } from "./evaluatedFrame";
 import { useTranslations } from "next-intl";
 
 import { useAttemptScoring } from "./useAttemptScoring";
@@ -16,7 +18,7 @@ export default function TrueFalseExercise({ exercise, onFinished }: Omit<Exercis
     const text_support = exercise.text_support || "";
 
     const [userAnswer, setUserAnswer] = useState<boolean>(true);
-    const { correct, finished, submit } = useAttemptScoring(exercise, onFinished);
+    const { attempts, correct, finished, submit } = useAttemptScoring(exercise, onFinished);
     const hasFeedback = finished;
 
     if (!content) return <MissingContentNotice />;
@@ -28,55 +30,25 @@ export default function TrueFalseExercise({ exercise, onFinished }: Omit<Exercis
     };
 
     return (
-        <form className="card flex flex-col space-y-4">
-            <section>
-                <h3>{content.statement}</h3>
-            </section>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupport")} </h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="true_false" attempts={attempts}>
+            <Prompt label={t("statement")} text={content.statement} />
+            <Support label={t("textSupport")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-            {!hasFeedback && (
-                <section className="index-divider flex flex-col space-y-4">
-                    <div className="flex items-center space-x-3">
-                        <button
-                            type="button"
-                            onClick={() => setUserAnswer(true)}
-                            className={`chip ${userAnswer === true ? 'bg-accent text-primary-foreground' : ''}`}
-                        >
-                            {t("true")}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setUserAnswer(false)}
-                            className={`chip ${userAnswer === false ? 'bg-accent text-primary-foreground' : ''}`}
-                        >
-                            {t("false")}
-                        </button>
-                    </div>
+            <Work>
+                <OptionList variant="pair" options={[t("true"), t("false")]} selected={[userAnswer ? 0 : 1]} onToggle={(i) => setUserAnswer(i === 0)}
+                    correct={hasFeedback ? [content.answer ? 0 : 1] : undefined} label={t("statement")} />
+                {!hasFeedback && (
                     <CheckRow>
-                        <button
-                            type="button"
-                            onClick={handleSubmit}
-                            className="btn btn-primary w-fit"
-                            disabled={correct}
-                        >
-                            {t("checkAnswer")}
-                        </button>
+                        <button type="button" onClick={handleSubmit} className="btn btn-primary w-fit" disabled={correct}>{t("checkAnswer")}</button>
                     </CheckRow>
-                </section>
-            )}
-
-            {hasFeedback && (
-                <div className={`card mt-4 ${correct ?
-                    'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger'}`}>
-                    {correct ? t("wellDone") : t("wrongAnswer", { correctAnswer: content.answer ? t("true") : t("false") })}
-                </div>
-            )}
-        </form>
-    )
+                )}
+                {hasFeedback && (
+                    <FeedbackPanel correct={correct}>
+                        <p>{correct ? t("wellDone") : t("wrongAnswer", { correctAnswer: content.answer ? t("true") : t("false") })}</p>
+                    </FeedbackPanel>
+                )}
+            </Work>
+        </ExerciseCard>
+    );
 }

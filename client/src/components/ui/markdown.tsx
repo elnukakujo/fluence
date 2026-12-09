@@ -12,5 +12,5 @@ const components: Options["components"] = {
 
 /** The app's one Markdown renderer: GFM on, tables scrollable. Use it instead of importing react-markdown. */
 export default function Markdown(props: Options) {
-    return <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} {...props} />;
+    return <ReactMarkdown remarkPlugins={[remarkGfm]} {...props} components={{ ...components, ...props.components }} />;
 }

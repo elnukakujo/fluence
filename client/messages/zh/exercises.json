@@ -372,5 +372,11 @@
   "hintTitle": "提示",
   "hintSubtitle": "这道练习所依据的语法说明。",
   "reviewAssociations": "关联（词汇、语法、书法）",
-  "reviewRedoGo": "重新生成"
+  "reviewRedoGo": "重新生成",
+  "attemptsLabel": "第 {used} 次尝试，共 {max} 次",
+  "optionCorrect": "正确答案",
+  "optionWrong": "你的答案",
+  "wrongAnswerQuizz": "✗ 回答错误（第 {attempt} 次）。正确答案是：{answers}。",
+  "organizePlaceholder": "按顺序点选词语",
+  "speakThis": "请大声说出"
 }

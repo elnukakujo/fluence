@@ -3,7 +3,10 @@
 import { type ExerciseRunnerProps } from "./exerciseFinish";
 import { useAttemptScoring } from "./useAttemptScoring";
 import { useEffect, useState } from "react";
-import Markdown from "@/components/ui/markdown";
+import ExerciseCard, { Support, Work } from "./exerciseCard";
+import BlankText from "./blankText";
+import { FeedbackPanel } from "./evaluatedFrame";
+import { scriptLang } from "@/components/ui/richText";
 import { useTranslations } from "next-intl";
 import shuffle from 'lodash/shuffle';
 import ElementMediaCard from "@/components/elements/elementMediaCard";
@@ -22,12 +25,12 @@ export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<
         ? blanks.flatMap(b => b.options ?? [b.answer])
         : correctAnswers;
 
-    const [wordBank, setWordBank] = useState<string[]>([]);
+    const [wordBank, setWordBank] = useState<{ word: string; used: boolean }[]>([]);
     const [filledAnswers, setFilledAnswers] = useState<(string | null)[]>(Array(blanks.length).fill(null));
     const { attempts, correct, submit, miss } = useAttemptScoring(exercise, onFinished);
 
     useEffect(() => {
-        setWordBank(shuffle(allOptions));
+        setWordBank(shuffle(allOptions).map((word) => ({ word, used: false })));
         setFilledAnswers(Array(blanks.length).fill(null));
     }, [exercise]);
 
@@ -44,7 +47,7 @@ export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<
             next[nextBlank] = word;
             return next;
         });
-        setWordBank(prev => prev.filter((_, i) => i !== wordIdx));
+        setWordBank(prev => prev.map((w, i) => (i === wordIdx ? { ...w, used: true } : w)));
     };
 
     const handleBlankClick = (blankIdx: number) => {
@@ -57,7 +60,7 @@ export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<
             next[blankIdx] = null;
             return next;
         });
-        setWordBank(prev => [...prev, word]);
+        setWordBank(prev => { const at = prev.findIndex((w) => w.used && w.word === word); return prev.map((w, i) => (i === at ? { ...w, used: false } : w)); });
     };
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -73,104 +76,45 @@ export default function SelectInTheBlankExercise({ exercise, onFinished }: Omit<
         }
     };
 
-    const renderSegmentText = (part: string, key: string) => {
-        return part.split("\n").flatMap((piece, j) => j === 0
-            ? [<span key={`${key}-${j}`}>{piece}</span>]
-            : [<hr key={`${key}-${j}-hr`} className="index-divider w-full my-2" />, <span key={`${key}-${j}`}>{piece}</span>]
+    const gap = (idx: number) => {
+        const filled = filledAnswers[idx];
+        const wrong = attempts > 0 && !correct && filled !== correctAnswers[idx];
+        const v = correct ? "ok" : attempts > 0 ? (wrong ? "ko" : "ok") : idx === nextBlank ? "act" : undefined;
+        return (
+            <>
+                <button type="button" className="gp" data-v={v} aria-label={t("blankN", { n: idx + 1 })} onClick={() => handleBlankClick(idx)} disabled={correct || attempts >= 3}>
+                    {filled ?? "\u00a0"}
+                </button>
+                {wrong && attempts >= 3 && <span className="exp">→ {correctAnswers[idx]}</span>}
+            </>
         );
     };
 
-    const renderSegments = () => {
-        return segments.flatMap((part, i) => {
-            if (i === segments.length - 1) return renderSegmentText(part, `t-${i}`);
-            const idx = i;
-            const filled = filledAnswers[idx];
-            return [
-                ...renderSegmentText(part, `t-${i}`),
-                <button
-                    type="button"
-                    key={`blank-${idx}`}
-                    onClick={() => handleBlankClick(idx)}
-                    className={`inline-block min-w-12 mx-1 px-2 border-b-2 text-center ${correct
-                        ? 'border-success text-success'
-                        : 'border-border'
-                    } ${filled ? 'cursor-pointer' : 'cursor-default'}`}
-                >
-                    {filled ?? '    '}
-                </button>
-            ];
-        });
-    };
-
     return (
-        <form className="card flex flex-col space-y-4" onSubmit={handleSubmit}>
-            {text_support.trim() !== "" && (
-                <section>
-                    <h3>{t("textSupportColon")}</h3>
-                    <Markdown>{text_support}</Markdown>
-                </section>
-            )}
+        <ExerciseCard type="select_in_the_blank" attempts={attempts} onSubmit={handleSubmit}>
+            <Support label={t("textSupportColon")}>{text_support}</Support>
             <ElementMediaCard element={exercise}/>
             <HintSlot />
-
-            {wordBank && <section className="index-divider">
-                <h3>{t("wordBank")}</h3>
-                <div className="flex flex-wrap gap-2">
-                    {wordBank.map((word, i) => (
-                        <button
-                            type="button"
-                            key={i}
-                            onClick={() => handleWordClick(word, i)}
-                            className="chip"
-                        >
-                            {word}
-                        </button>
-                    ))}
-                </div>
-            </section>}
-
-            <div className="flex flex-col space-y-2">
-                {renderSegments()}
-            </div>
-
-            {!correct && attempts < 3 && (
-                <CheckRow>
-                    <button
-                        type="submit"
-                        className="btn btn-primary"
-                    >
-                        <p>{t("checkAnswers")}</p>
-                    </button>
-                </CheckRow>
-            )}
-
-            {attempts > 0 && (
-                <div className={`card mt-4 ${correct ? 'border-success/30 bg-success/10 text-success' : 'border-danger/30 bg-danger/10 text-danger'}`}>
-                    {correct ? (
-                        <>
-                            <p>{t("wellDone")}</p>
-                            <p>{t("correctAnswers")}</p>
-                            <div className="flex flex-row gap-2">
-                                {correctAnswers.map((ans, i) => (
-                                    <span key={i} className="badge">{ans}</span>
-                                ))}
-                            </div>
-                        </>
-                    ) : (
-                        <p>{t("someAnswersIncorrect", { attempt: attempts })}</p>
-                    )}
-                    {attempts >= 3 && !correct && (
-                        <div className="mt-2">
-                            <p className="font-medium">{t("correctAnswersLabel")}</p>
-                            <div className="flex gap-2 mt-1">
-                                {correctAnswers.map((ans, i) => (
-                                    <span key={i} className="badge">{ans}</span>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
-        </form>
+            <Work>
+                <section>
+                    <p className="lbl">{t("wordBank")}</p>
+                    <div className="tiles">
+                        {wordBank.map(({ word, used }, i) => (
+                            <button type="button" key={i} className="tile" lang={scriptLang(word)} aria-pressed={used} disabled={used || correct || attempts >= 3} onClick={() => handleWordClick(word, i)}>{word}</button>
+                        ))}
+                    </div>
+                </section>
+                <BlankText segments={segments} answers={correctAnswers} renderGap={gap} />
+                {!correct && attempts < 3 && (
+                    <CheckRow><button type="submit" className="btn btn-primary">{t("checkAnswers")}</button></CheckRow>
+                )}
+                {attempts > 0 && (
+                    <FeedbackPanel correct={correct}>
+                        <p>{correct ? t("wellDone") : t("someAnswersIncorrect", { attempt: attempts })}</p>
+                        {(correct || attempts >= 3) && <div><p className="lbl">{correct ? t("correctAnswers") : t("correctAnswersLabel")}</p><div className="xc-solution">{correctAnswers.join(", ")}</div></div>}
+                    </FeedbackPanel>
+                )}
+            </Work>
+        </ExerciseCard>
     );
 }
