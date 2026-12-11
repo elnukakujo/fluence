@@ -252,3 +252,23 @@ def test_plan_credit_matrix(passed):
 def test_an_override_credits_the_results_only():
     steps = plan_credit(["a", "b"], [{"element_id": "a", "quality": 1.0, "skill": "recall", "evidence_type": "typed"}], [], True, skill="recall", evidence_type="typed", complete=False)
     assert [s["element_id"] for s in steps] == ["a"]
+
+
+# ---- "I was right" (AE-8): lifts what fell short, once; a failed quiz is lifted too -----------------------------------------
+def _override(c, ex, results=(), passed=False, **over):
+    body = {"attempt_id": "att1", "results": list(results), "attempt": 1, "duration_ms": 10, "hint_used": False, "hints": [], "passed": passed, **over}
+    return c.post(f"/api/exercise/{ex}/override", json=body)
+
+
+def test_i_was_right_on_a_failed_quiz_lifts_the_presumed_elements_once(c):
+    r1 = _post(c, ex="ex_Q1", results=[], passed=False)
+    lost = {p["element_id"]: p["after"] for p in r1.json["summary"]["parts"]}
+    o = _override(c, "ex_Q1")
+    assert o.json["credited"] is True and all(p["after"] > lost[p["element_id"]] for p in o.json["summary"]["parts"])
+    assert _override(c, "ex_Q1").json == {"success": True, "credited": False}
+
+
+def test_i_was_right_does_not_lift_an_element_found_not_used(c):
+    _post(c, results=[_res("voc_V1", 1.0), _res("voc_V2", 0.0)], not_used=["gram_G1"], passed=False)
+    o = _override(c, "ex_E1", [_res("voc_V1", 1.0), _res("voc_V2", 0.0)], not_used=["gram_G1"])
+    assert {p["element_id"] for p in o.json["summary"]["parts"]} == {"voc_V2"}

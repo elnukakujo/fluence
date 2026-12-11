@@ -453,7 +453,8 @@ def override_exercise(exercise_id: str):
     try:
         answer = parse_exercise_answer(data)
         out = exercise_service.override(exercise_id, current_user_id(), str(attempt_id), [r.model_dump() for r in answer.results],
-                                        answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types)
+                                        answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types,
+                                        passed=answer.passed, not_used=answer.not_used, skill=answer.skill, evidence_type=answer.evidence_type)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     if out is None:

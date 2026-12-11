@@ -344,13 +344,10 @@ class ExerciseService:
         exercise = self.get_by_id(ex_id, session=session)
         if not exercise:
             return None
-        every = {e.id: svc for related, svc in ((exercise.related_vocabulary, vocabulary_service), (exercise.related_grammar, grammar_service),
-                                                (exercise.related_calligraphy, calligraphy_service)) for e in related}
+        every, linked = self._linked(exercise, user_id, session)
         not_used = list(not_used or [])
         if not {r["element_id"] for r in results} <= {*every, ex_id} or not set(not_used) <= set(every) or {r["element_id"] for r in results} & set(not_used):
             raise ValueError("a result names an element the exercise is not linked to, or an element is both used and not used")
-        studied = studied_types(user_id, exercise.lesson.language_id, session=session)
-        linked = {i: svc for i, svc in every.items() if kind_of(i).name.lower() in studied}      # a hidden type neither trains nor gates
         results = [r for r in results if r["element_id"] in linked]
         if not linked:
             return {"correct": 0, "total": 0, "scored": False, "summary": {"before": 0.0, "after": 0.0, "level": "learning", "level_up": False, "parts": []}}
@@ -373,6 +370,14 @@ class ExerciseService:
         outcomes = {st["element_id"]: {**st, "faces": faces.get(st["element_id"])} for st in steps}
         return {"correct": sum(r["quality"] >= CORRECT_AT for r in results), "total": len(results), "scored": True,
                 "summary": self._summary(ex_id, user_id, started, list(linked), lowered, outcomes, session)}
+
+    @staticmethod
+    def _linked(exercise, user_id: str, session: Session) -> tuple[dict, dict]:
+        """({linked id: service}, the same without the types the course does not study: a hidden type neither trains nor gates)."""
+        every = {e.id: svc for related, svc in ((exercise.related_vocabulary, vocabulary_service), (exercise.related_grammar, grammar_service),
+                                                (exercise.related_calligraphy, calligraphy_service)) for e in related}
+        studied = studied_types(user_id, exercise.lesson.language_id, session=session)
+        return every, {i: svc for i, svc in every.items() if kind_of(i).name.lower() in studied}
 
     @staticmethod
     def _summary(ex_id: str, user_id: str, since: datetime, link_order: list[str], lowered: set[str], outcomes: dict, session: Session) -> dict | None:
@@ -425,10 +430,19 @@ class ExerciseService:
 
     @transactional
     def override(self, ex_id: str, user_id: str, attempt_id: str, results: list[dict], duration_ms: float,
-                 hint_used: bool = False, attempt: int = 1, hints: Optional[list[str]] = None, session: Optional[Session] = None) -> dict | None:
-        """The learner says a wrong answer was right: credit the results that fell short at full quality (hints still cap each kind), once per attempt.
-        Nothing is credited when every result was already right or the attempt was overridden before; a score never goes down."""
+                 hint_used: bool = False, attempt: int = 1, hints: Optional[list[str]] = None, passed: Optional[bool] = None,
+                 not_used: Optional[list[str]] = None, skill: str = "recall", evidence_type: Optional[str] = None, session: Optional[Session] = None) -> dict | None:
+        """The learner says a wrong answer was right: credit what fell short at full quality (hints still cap each kind), once per attempt.
+        What fell short = the results below CORRECT_AT and, when the attempt FAILED, the linked elements the failure was presumed on (a quiz, an unsure AI, D2/D3).
+        An element found not used keeps its step; nothing is credited when nothing fell short or the attempt was overridden before; a score never goes down."""
+        exercise = self.get_by_id(ex_id, session=session)
+        if not exercise:
+            return None
+        _, linked = self._linked(exercise, user_id, session)
+        named, skipped = {r["element_id"] for r in results}, set(not_used or [])
         wrong = [{**r, "quality": 1.0} for r in results if r["quality"] < CORRECT_AT]
+        if passed is False:
+            wrong += [{"element_id": i, "quality": 1.0, "skill": skill, "evidence_type": evidence_type or "multiple_choice"} for i in linked if i not in named | skipped]
         seen = session.query(OverrideFlag).filter_by(user_id=user_id, exercise_id=ex_id, attempt_id=attempt_id).first()
         if not wrong or seen:
             return {"credited": False}
