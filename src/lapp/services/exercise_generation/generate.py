@@ -199,6 +199,14 @@ def add_mentioned_links(items: list[dict], pool: list[PoolItem]) -> None:
             item[key] = list(dict.fromkeys(item.get(key, []) + ids))
 
 
+def keep_own_links(items: list[dict], pool: list[PoolItem]) -> None:
+    """Owner 2026-12-11, for now: an exercise links only elements of its own lesson; borrowed ones (EG-3) stay context, never links."""
+    own = {p.id for p in pool if p.own}
+    for item in items:
+        for key in RELATED.values():
+            item[key] = [i for i in item.get(key, []) if i in own]
+
+
 def link_reason(item: dict, pool: list[PoolItem]) -> str | None:
     """EG-24: a link is earned, never guessed. The anchor grammar is the design; a vocabulary or character the model claimed stays verified only
     if the exercise text really uses it (the shared matcher, inflections included). Anything else flags the exercise so it stays out of reviews."""

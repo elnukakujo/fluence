@@ -39,6 +39,8 @@ class BulkElementService:
     def delete(self, ids: list[str], user_id: Optional[str] = None, session: Optional[Session] = None) -> int:
         rows = self._rows(ids, session)
         lessons = [r.lesson_id for r in rows]
+        from .features.exercise import ExerciseService
+        ExerciseService.flag_orphans([r.id for r in rows], session)
         for r in rows:
             session.delete(r)
         session.flush()
