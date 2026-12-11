@@ -68,7 +68,7 @@ def test_two_blanks_on_one_element_make_one_update_from_the_average(app, db):
     c = _client(app, db)
     c.post("/api/exercise/score", json=_body([_result("voc_V1", 1.0), _result("voc_V1", 0.0)]))
     assert _stability(db, "voc_V1#front") == 10 and _score("voc_V1") == 0.0     # one answer of quality 0.5: a pass worth no points; two updates would give 20
-    assert _score("voc_V2") == 0.0
+    assert _score("voc_V2") == pytest.approx(28.0)       # linked, no part names it, no `rest` any more: used, follows the outcome (a guessed pass, D2/D9)
 
 
 def test_a_non_final_attempt_posts_no_score(app, db):
@@ -117,11 +117,14 @@ def test_blank_closeness_is_per_blank():
     assert out[0] == 1.0 and 0 < out[1] < 1 and out[2] == 0.0
 
 
-def test_an_exercise_with_no_linked_element_credits_only_itself(app, db):
+def test_an_exercise_with_no_linked_element_writes_nothing(app, db):
     c = _client(app, db)
-    r = c.post("/api/exercise/score", json=_body([_result("ex_E1", 1.0)]))
-    assert (r.status_code, r.json["total"]) == (200, 1)
-    assert _score("ex_E1") > 0 and _score("voc_V1") == 0.0
+    with db.session_scope() as s:
+        ex = s.get(Exercise, "ex_E1")
+        ex.related_vocabulary.clear()
+    r = c.post("/api/exercise/score", json=_body([_result("ex_E1", 1.0)], passed=True))
+    assert (r.status_code, r.json["total"], r.json["scored"]) == (200, 0, False)     # D6
+    assert _score("ex_E1") == 0.0 and _score("voc_V1") == 0.0
 
 
 def test_exercise_credit_writes_the_practice_skill_on_a_grammar(app, db):

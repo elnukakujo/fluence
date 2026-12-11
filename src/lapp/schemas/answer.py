@@ -1,6 +1,6 @@
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictBool
 
 from ..utils.element_kinds import kind_of
 from ..utils.scoring import ANY_HINT, CARD_HINTS, EXERCISE_HINTS
@@ -48,7 +48,11 @@ class ExerciseResult(BaseModel):
 
 class ExerciseAnswer(BaseModel):
     """An exercise attempt: the server credits only the `final` one (EX-D2)."""
-    results: list[ExerciseResult] = Field(min_length=1)
+    results: list[ExerciseResult] = Field(default_factory=list)       # the parts that name an element; empty for a quiz (all-or-nothing, D2)
+    passed: Optional[StrictBool] = None            # the runner's / the evaluator's outcome (SC-38); None = an old client, the server guesses and logs it
+    not_used: list[str] = Field(default_factory=list, max_length=200)    # linked ids a part, a rule or the AI found not used
+    skill: Literal["recognition", "recall"] = "recall"        # what the exercise type trains on a vocabulary that no part names
+    evidence_type: Optional[Literal["typed", "spoken", "self_grade", "multiple_choice", "matching"]] = None    # how the answer was given (the exercise's own row)
     attempt: int = Field(ge=1)
     final: bool
     duration_ms: int = Field(ge=0, le=600_000)

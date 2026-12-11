@@ -156,9 +156,10 @@ class PriorityInput:
 class ScoreService:
     @transactional
     def record(self, user_id: str, element_id: str, skill: str, quality: float, evidence_type: str,
-               tz: Optional[tzinfo] = None, hint_steps: int = 0, session: Optional[Session] = None) -> Score:
+               tz: Optional[tzinfo] = None, hint_steps: int = 0, unused: bool = False, session: Optional[Session] = None) -> Score:
         """Create/update a user's score row for (element, skill) through the engine (single write path).
-        `hint_steps` (RC-25) caps the best quality; the returned row carries `hint_capped` = the cap really lowered it."""
+        `hint_steps` (RC-25) caps the best quality, BEFORE the small step; `unused` = the SC-37 small step (score only).
+        The returned row carries `hint_capped` = the cap really lowered it, and `before` = the score of that day (decayed) it started from (D13)."""
         if evidence_type not in EVIDENCE_WEIGHTS:
             raise ValueError(f"evidence_type must be one of {sorted(EVIDENCE_WEIGHTS)}, got {evidence_type!r}")
         now = datetime.now()
@@ -171,9 +172,10 @@ class ScoreService:
             session.add(row)
             session.flush()
         capped = min(quality, hint_cap(hint_steps))
+        before = effective_score(row.score, row.stability, row.last_seen_at, now)
         new = apply_answer(
             ScoreState(row.score, row.stability, row.last_seen_at, row.recent, row.is_leech, row.day_date, row.day_gain),
-            capped, EVIDENCE_WEIGHTS[evidence_type], now, tz)
+            capped, EVIDENCE_WEIGHTS[evidence_type], now, tz, unused=unused)
         row.score, row.stability, row.last_seen_at = round(new.score, 4), new.stability, new.last_seen_at
         row.recent, row.is_leech, row.day_date, row.day_gain = new.recent, new.is_leech, new.day_date, new.day_gain
         # difficulty follows stability (1 = about to be forgotten) so readers that still use it keep working until Task 8
@@ -181,18 +183,21 @@ class ScoreService:
         session.flush()
         from ..features.study_goal import StudyGoalService      # lazy: features import this module
         StudyGoalService().mark_succeeded(user_id, element_id, now, session=session)    # reached known once = succeeded for good (DM-53)
-        row.hint_capped = capped < quality                  # plain attribute, not a column: read by the route for its answer
+        row.hint_capped = capped < quality                  # plain attributes, not columns: read by the route for its answer
+        row.before = before
         return row
 
     @transactional
     def record_side(self, user_id: str, voc_id: str, side: str, skill: str, quality: float, evidence_type: str,
-                    tz: Optional[tzinfo] = None, hint_steps: int = 0, session: Optional[Session] = None) -> Score:
-        """Grade one side of a vocabulary for a skill. Returns the parent as seen after the answer (`hint_capped` as in `record`)."""
+                    tz: Optional[tzinfo] = None, hint_steps: int = 0, unused: bool = False, session: Optional[Session] = None) -> Score:
+        """Grade one side of a vocabulary for a skill. Returns the parent as seen after the answer (`hint_capped` as in `record`;
+        `face` = that face's own move {side, before, after}, D14)."""
         if side not in SIDES:
             raise ValueError(f"side must be one of {SIDES}, got {side!r}")
-        written = self.record(user_id, side_id(voc_id, side), skill, quality, evidence_type, tz=tz, hint_steps=hint_steps, session=session)
+        written = self.record(user_id, side_id(voc_id, side), skill, quality, evidence_type, tz=tz, hint_steps=hint_steps, unused=unused, session=session)
         parent = self.get(user_id, voc_id, session=session)
         parent.hint_capped = written.hint_capped
+        parent.face = {"side": side, "before": written.before, "after": written.score}
         return parent
 
     def _collect(self, session: Session, user_id: str, element_ids: list, now: datetime) -> dict:
