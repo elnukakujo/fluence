@@ -50,7 +50,8 @@ class ReviewService:
         if as_dict:
             # A few more ready exercises ride along (not part of the queue) to replace a card the learner can't do.
             est = lambda c: card_seconds(c, budgets.paces)
-            return [{**self._card_dict(card, cands.lesson_title_by_id, cands.bonus_ids), "section": sec, "spare": spare, "est_seconds": round(est(card), 1)}
+            studied = studied_types(user_id, language_id, session=session)
+            return [{**self._card_dict(card, cands.lesson_title_by_id, cands.bonus_ids, studied), "section": sec, "spare": spare, "est_seconds": round(est(card), 1)}
                     for card, sec, spare in [*((c, s, False) for c, s in zip(queue, sections)), *((c, "ex", True) for c in spares)]]
         return queue
 
@@ -73,7 +74,7 @@ class ReviewService:
             lesson = session.get(Lesson, card.lesson_id) if card else None
             if not lesson or lesson.language_id != language_id:
                 continue
-            out.append({**self._card_dict((card, side) if side else card, {lesson.id: lesson.title}), "section": None, "spare": n >= queue_len, "est_seconds": 0})
+            out.append({**self._card_dict((card, side) if side else card, {lesson.id: lesson.title}, studied=studied), "section": None, "spare": n >= queue_len, "est_seconds": 0})
         return out
 
     @transactional
@@ -123,7 +124,7 @@ class ReviewService:
         return {"word": best.word, "translation": best.translation} if best else None
 
     @staticmethod
-    def _card_dict(card, lesson_title_by_id, bonus_ids=frozenset()) -> dict:
+    def _card_dict(card, lesson_title_by_id, bonus_ids=frozenset(), studied=None) -> dict:
         side = None
         if isinstance(card, tuple):
             card, side = card
@@ -132,4 +133,7 @@ class ReviewService:
         if side:
             out["side"] = side
             out["card_id"] = side_id(card.id, side)
+        if out["kind"] == "exercise":      # D6: linked to no studied element = nothing to score, the client says so
+            out["no_score"] = not any(kind_of(e.id).name.lower() in (studied or ("vocabulary", "grammar", "calligraphy"))
+                                      for e in (*card.related_vocabulary, *card.related_grammar, *card.related_calligraphy))
         return out

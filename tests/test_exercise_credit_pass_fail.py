@@ -215,3 +215,40 @@ def test_hint_caps_before_the_factor(c):
     gain = lambda p, base: p["after"] - base
     assert gain(step_hint, step_hint["before"]) < gain(step_free, step_free["before"])      # cap 0.75 halves k, then the quarter: the step is smaller, still a gain
     assert gain(step_hint, step_hint["before"]) > 0
+
+
+# ---- D10: the pass bars never decide an element's direction -------------------------------------------------------------
+import inspect
+
+from lapp.services.exercises.credit import plan_credit
+from lapp.services.features import ExerciseService
+from lapp.utils.scoring import PASS_BARS
+
+
+@pytest.mark.parametrize("kind,bar", sorted(PASS_BARS.items()))
+def test_a_passed_answer_at_its_bar_never_lowers_a_used_well_element(c, kind, bar):
+    """The credit receives `passed` and verdicts only: an answer just above its kind's bar (a part quality of `bar`, `passed` true) leaves a used-well element up."""
+    r = _post(c, results=[_res("voc_V1", max(bar, 0.5)), _res("voc_V2", 0.0)], not_used=["gram_G1"], passed=True)
+    p = _parts(r)
+    assert p["voc_V1"]["after"] >= p["voc_V1"]["before"] and all(x["after"] >= x["before"] for x in p.values())
+
+
+def test_the_credit_never_receives_the_blended_evaluator_score():
+    names = set(inspect.signature(ExerciseService.credit).parameters) | set(inspect.signature(plan_credit).parameters)
+    assert not names & {"score", "similarity", "grammar_error_rate", "blended"}
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_plan_credit_matrix(passed):
+    steps = {s["element_id"]: s for s in plan_credit(["a", "b", "c", "d"], [{"element_id": "a", "quality": 1.0, "skill": "recall", "evidence_type": "typed"},
+                                                                         {"element_id": "b", "quality": 0.0, "skill": "recall", "evidence_type": "typed"}],
+                                                   ["c"], passed, skill="recall", evidence_type="typed")}
+    assert steps["a"]["verdict"] == "used_well" and not steps["a"]["unused"] and steps["a"]["quality"] == 1.0
+    assert steps["b"]["verdict"] == "used_wrong" and steps["b"]["unused"] is passed          # a pass: the small step; a fail: the normal loss
+    assert steps["c"]["verdict"] == "not_used" and steps["c"]["unused"] and steps["c"]["quality"] == (1.0 if passed else 0.0)
+    assert steps["d"]["verdict"] == ("used_well" if passed else "used_wrong") and not steps["d"]["unused"]    # nothing says: used, follows the outcome
+
+
+def test_an_override_credits_the_results_only():
+    steps = plan_credit(["a", "b"], [{"element_id": "a", "quality": 1.0, "skill": "recall", "evidence_type": "typed"}], [], True, skill="recall", evidence_type="typed", complete=False)
+    assert [s["element_id"] for s in steps] == ["a"]
