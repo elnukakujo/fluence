@@ -63,10 +63,10 @@ export type ScorePart = { element_id: string; kind: "vocabulary" | "grammar" | "
     verdict?: "used_well" | "used_wrong" | "not_used"; small_step?: boolean; combined?: { before: number; after: number } };
 
 /** "I was right": credit a wrong final attempt at full quality, once per `attemptId` (the server answers `{credited}`). */
-export async function overrideExercise(exerciseId: string, a: { attemptId: string; results: ExerciseResult[]; attempt: number; durationMs: number; hintUsed: boolean; hints?: string[] }): Promise<{ credited?: boolean; summary?: ScoreSummary | null }> {
+export async function overrideExercise(exerciseId: string, a: { attemptId: string; results: ExerciseResult[]; passed: boolean; notUsed?: string[]; skill: Skill; evidenceType: Evidence; attempt: number; durationMs: number; hintUsed: boolean; hints?: string[] }): Promise<{ credited?: boolean; summary?: ScoreSummary | null }> {
   return apiFetch(`/api/exercise/${exerciseId}/override`, {
     method: "POST", errorMessage: "Failed to override",
-    body: { attempt_id: a.attemptId, results: a.results, attempt: a.attempt, duration_ms: a.durationMs, hint_used: a.hintUsed, ...(a.hints ? { hints: a.hints } : {}) },
+    body: { attempt_id: a.attemptId, results: a.results, passed: a.passed, not_used: a.notUsed ?? [], skill: a.skill, evidence_type: a.evidenceType, attempt: a.attempt, duration_ms: a.durationMs, hint_used: a.hintUsed, ...(a.hints ? { hints: a.hints } : {}) },
   });
 }
 

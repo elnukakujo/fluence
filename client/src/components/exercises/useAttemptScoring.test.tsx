@@ -19,7 +19,7 @@ describe("useAttemptScoring", () => {
         expect(calls()).toHaveLength(0);
         act(() => result.current.submit(1));
         expect(calls()).toEqual([
-            ["ex1", expect.objectContaining({ final: true, hintUsed: false, attempt: 2, results: [expect.objectContaining({ quality: 1, skill: "recall" })] })],
+            ["ex1", expect.objectContaining({ final: true, hintUsed: false, attempt: 2, passed: true, results: [] })],
         ]);
         expect(result.current.finished).toBe(true);
         expect(result.current.correct).toBe(true);
@@ -60,16 +60,30 @@ describe("useAttemptScoring", () => {
         expect(result.current.attempts).toBe(0);
     });
 
-    it("each blank credits the element it tests; an untested linked element gets the exercise quality", () => {
+    it("each blank credits the element it tests; a linked element no blank tests is NOT sent: the server counts it as used (D2/D3), `rest` is gone", () => {
         const linked = { id: "ex1", exercise_type: "type_in_the_blank", related_vocabulary: ["voc_1", "voc_2"], related_grammar: ["gram_1"],
             content: { segments: ["a", "b", "c"], blanks: [{ answer: "x", element_id: "voc_1" }, { answer: "y", element_id: "voc_2" }] } } as unknown as Exercise;
         const { result } = renderHook(() => useAttemptScoring(linked));
-        act(() => result.current.submit(0.5, { final: true, parts: [1, 0] }));
+        act(() => result.current.submit(0.5, { final: true, correct: false, parts: [1, 0] }));
         expect(calls()).toHaveLength(1);
-        expect(calls()[0][1].results).toEqual([
+        expect(calls()[0][1]).toMatchObject({ passed: false, notUsed: [], skill: "recall", evidenceType: "typed", results: [
             { element_id: "voc_1", quality: 1, skill: "recall", evidence_type: "typed" },   // a typed blank recalls: a vocabulary takes the skill of the exercise type (RD-126)
             { element_id: "voc_2", quality: 0, skill: "recall", evidence_type: "typed" },
-            { element_id: "gram_1", quality: 0.5, skill: "recognition", evidence_type: "typed" },
-        ]);
+        ] });
+    });
+
+    it("sends the evaluator's `correct` as `passed` and its verdicts as results / notUsed", () => {
+        const linked = { id: "ex1", exercise_type: "essay", related_vocabulary: ["voc_1", "voc_2"] } as unknown as Exercise;
+        const v = (element_id: string, verdict: "used_well" | "used_wrong" | "not_used") => ({ element_id, kind: "vocabulary", verdict, by: "rule" as const, note: "", quote: null });
+        const { result } = renderHook(() => useAttemptScoring(linked));
+        act(() => result.current.submit(0.6, { final: true, correct: true, elements: [v("voc_1", "used_wrong"), v("voc_2", "not_used")] }));
+        expect(calls()[0][1]).toMatchObject({ passed: true, notUsed: ["voc_2"], results: [{ element_id: "voc_1", quality: 0 }] });
+    });
+
+    it("a quiz posts the outcome and no result at all (all-or-nothing)", () => {
+        const quiz = { id: "ex1", exercise_type: "quizz", related_vocabulary: ["voc_1", "voc_2"], content: { options: ["a"], correct: [0] } } as unknown as Exercise;
+        const { result } = renderHook(() => useAttemptScoring(quiz));
+        act(() => result.current.submit(0, { final: true }));
+        expect(calls()[0][1]).toMatchObject({ passed: false, results: [], notUsed: [] });
     });
 });

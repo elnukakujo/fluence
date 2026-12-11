@@ -15,7 +15,7 @@ export default function SkipButtons({ exercise, onSkip, onGiveUp }: { exercise: 
     const speak = needsSpeaking(exercise);
     const start = useRef(performance.now());
     const dontKnow = () => {
-        creditExercise(exercise, 0, Math.round(performance.now() - start.current), false, 1);
+        creditExercise(exercise, 0, Math.round(performance.now() - start.current), false, 1, undefined, { passed: false });      // "I don't know" is a failed attempt (D8)
         forgetAttempt();
         onGiveUp();
     };

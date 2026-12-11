@@ -14,7 +14,8 @@ import ExerciseRunner from "./exerciseRunner";
 const make = (type: string, content: unknown) => ({ id: "ex1", exercise_type: type, content, question: "q", answer: "a", audio_files: [], related_vocabulary: [], related_grammar: [], related_characters: [], related_calligraphy: [] }) as unknown as Exercise;
 const ev = (correct: boolean, score: number) => vi.mocked(evaluateText).mockResolvedValueOnce({ correct, score, feedback: "f" } as never);
 const check = () => fireEvent.click(screen.getByRole("button", { name: /check/i }));
-const calls = () => vi.mocked(scoreExercise).mock.calls.map(([, a]) => [a.results[0].quality, typeof a.durationMs, a.hintUsed, a.attempt]);
+// [passed, duration type, hintUsed, attempt]: `passed` is the runner's / evaluator's outcome, sent as is (SC-38); no linked element = no result (the server presumes the rest)
+const calls = () => vi.mocked(scoreExercise).mock.calls.map(([, a]) => [a.passed, typeof a.durationMs, a.hintUsed, a.attempt]);
 const setup = (type: string, content: unknown) => {
     const onFinished = vi.fn();
     render(<ExerciseRunner exercise={make(type, content)} onFinished={onFinished} />);
@@ -32,13 +33,13 @@ describe("closed-answer runners: one attempt, wrong is final", () => {
         let fin = setup(type, content);
         fireEvent.click(screen.getByRole("radio", { name: wrong as string }));
         check();
-        expect(calls()).toEqual([[0, "number", false, 1]]);
+        expect(calls()).toEqual([[false, "number", false, 1]]);
         expect(fin).toHaveBeenCalledTimes(1);
         cleanup(); vi.mocked(scoreExercise).mockClear();
         fin = setup(type, content);
         fireEvent.click(screen.getByRole("radio", { name: right as string }));
         check();
-        expect(calls()).toEqual([[1, "number", false, 1]]);
+        expect(calls()).toEqual([[true, "number", false, 1]]);
         expect(fin).toHaveBeenCalledTimes(1);
     });
 });
@@ -54,7 +55,7 @@ describe("select_in_the_blank: 3 attempts, score sent on success or the 3rd miss
         fireEvent.click(screen.getByRole("button", { name: "Blank 1" })); // empty the blank
         fireEvent.click(screen.getByRole("button", { name: "x" }));
         check();
-        expect(calls()).toEqual([[1, "number", false, 2]]);
+        expect(calls()).toEqual([[true, "number", false, 2]]);
         expect(fin).toHaveBeenCalledTimes(1);
     });
 });
@@ -73,7 +74,7 @@ describe("evaluated runners: wrong sends nothing until the 3rd miss, right sends
         await waitFor(() => expect(screen.getByRole("button", { name: /check/i })).toBeEnabled());
         expect(calls()).toEqual([]);
         ev(true, 0.9); check();
-        await waitFor(() => expect(calls()).toEqual([[0.9, "number", false, 2]]));
+        await waitFor(() => expect(calls()).toEqual([[true, "number", false, 2]]));
         expect(fin).toHaveBeenCalledTimes(1);
     });
     it.each(cases)("%s: third miss sends attempt 3", async (type, content, fill) => {
@@ -84,7 +85,7 @@ describe("evaluated runners: wrong sends nothing until the 3rd miss, right sends
             await waitFor(() => expect(evaluateText).toHaveBeenCalledTimes(n));
             if (n < 3) await waitFor(() => expect(screen.getByRole("button", { name: /check/i })).toBeEnabled());
         }
-        await waitFor(() => expect(calls()).toEqual([[0.1, "number", false, 3]]));
+        await waitFor(() => expect(calls()).toEqual([[false, "number", false, 3]]));
         expect(fin).toHaveBeenCalledTimes(1);
     });
 });
@@ -97,6 +98,6 @@ describe("every post carries the skill and how the answer was given", () => {
         setup(type, content);
         fireEvent.click(screen.getByRole("radio", { name: right as string }));
         check();
-        expect(vi.mocked(scoreExercise).mock.calls[0][1]).toMatchObject({ final: true, results: [{ element_id: "ex1", skill: "recall", evidence_type: evidence }] });
+        expect(vi.mocked(scoreExercise).mock.calls[0][1]).toMatchObject({ final: true, passed: true, results: [], skill: "recognition", evidenceType: evidence });
     });
 });

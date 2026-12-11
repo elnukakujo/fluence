@@ -39,7 +39,7 @@ describe("ExerciseFooter", () => {
     it("I don't know records a 0 and gives up instead of advancing", () => {
         render(<ExerciseFooter {...base} finished={false} isLast={false} />);
         fireEvent.click(screen.getByRole("button", { name: "I don't know" }));
-        expect(scoreExercise).toHaveBeenCalledWith("ex_1", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, results: [expect.objectContaining({ quality: 0, skill: "recall" })] }));
+        expect(scoreExercise).toHaveBeenCalledWith("ex_1", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, passed: false, results: [] }));    // "I don't know" is a failed attempt; no linked element in this fixture = no result (the server presumes)
         expect(base.onGiveUp).toHaveBeenCalledTimes(1);
         expect(base.onNext).not.toHaveBeenCalled();
     });

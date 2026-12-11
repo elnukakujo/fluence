@@ -11,7 +11,7 @@ import type { ScorePart } from "@/api/process";
  *  `hintCapped`: a hint really lowered the gain (the strip's bulb); `parts` = one entry per credited element, with its own note; `hintCount` = a card's hints. */
 export type ActionResult = {
     state?: "loading" | "ready" | "failed"; before: number; after: number; level: string; levelUp: boolean; capped?: boolean;
-    hintCapped?: boolean; hintCount?: number; parts?: ScorePart[]; mean?: boolean; why?: WhyFacts;
+    hintCapped?: boolean; hintCount?: number; parts?: ScorePart[]; mean?: boolean; why?: WhyFacts; passed?: boolean; noScore?: boolean;
 };
 
 const SLOW_MS = 6000;     // TODO(owner): after this long the loading text says "still"

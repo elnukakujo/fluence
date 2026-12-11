@@ -54,7 +54,7 @@ describe("dictation exercise", () => {
     expect(api.evaluateText).toHaveBeenCalledTimes(1);
     expect(api.evaluateText).toHaveBeenCalledWith("ex_2", "犬がいます 猫もいます");
     expect(await screen.findByText("Good")).toBeInTheDocument();
-    expect(api.scoreExercise).toHaveBeenCalledWith("ex_2", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, results: [expect.objectContaining({ quality: 0.9, skill: "recall", evidence_type: "typed" })] }));
+    expect(api.scoreExercise).toHaveBeenCalledWith("ex_2", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, passed: true, evidenceType: "typed", results: [] }));
   });
 
   it("scores 0 without calling the server when every line is empty", async () => {
@@ -62,6 +62,6 @@ describe("dictation exercise", () => {
     await userEvent.click(screen.getByRole("button", { name: "Next line" }));
     await userEvent.click(screen.getByRole("button", { name: "Check Answer" }));
     expect(api.evaluateText).not.toHaveBeenCalled();
-    expect(api.scoreExercise).toHaveBeenCalledWith("ex_2", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, results: [expect.objectContaining({ quality: 0, skill: "recall", evidence_type: "typed" })] }));
+    expect(api.scoreExercise).toHaveBeenCalledWith("ex_2", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, passed: false, evidenceType: "typed", results: [] }));
   });
 });

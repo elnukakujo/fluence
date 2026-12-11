@@ -25,10 +25,10 @@ describe("updateScoreById", () => {
 describe("scoreExercise", () => {
     it("posts the per-element results of the attempt", async () => {
         const results = [{ element_id: "voc_1", quality: 1, skill: "recall", evidence_type: "typed" }] as const;
-        await scoreExercise("ex_1", { results: [...results], attempt: 2, final: true, durationMs: 900, hintUsed: false });
+        await scoreExercise("ex_1", { results: [...results], passed: true, skill: "recall", evidenceType: "typed", attempt: 2, final: true, durationMs: 900, hintUsed: false });
         expect(apiFetch).toHaveBeenCalledWith("/api/exercise/score", expect.objectContaining({
             method: "POST",
-            body: { exercise_id: "ex_1", results, attempt: 2, final: true, duration_ms: 900, hint_used: false },
+            body: { exercise_id: "ex_1", results, passed: true, not_used: [], skill: "recall", evidence_type: "typed", attempt: 2, final: true, duration_ms: 900, hint_used: false },
         }));
     });
 
