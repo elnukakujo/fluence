@@ -384,6 +384,10 @@ def score_exercise():
                             quality: {type: number, example: 1.0}
                             skill: {type: string, enum: [recognition, recall]}
                             evidence_type: {type: string, enum: [typed, spoken, self_grade, multiple_choice, matching]}
+                passed: {type: boolean, description: "the outcome of the final attempt (runner or evaluator); absent = an old client, guessed and logged"}
+                not_used: {type: array, items: {type: string}, description: "linked element ids found not used (a part, a rule or the AI); an element no result and no not_used names is used and follows the outcome"}
+                skill: {type: string, enum: [recognition, recall], description: "what the exercise type trains on a vocabulary no result names"}
+                evidence_type: {type: string, enum: [typed, spoken, self_grade, multiple_choice, matching]}
                 attempt: {type: integer, example: 2}
                 final: {type: boolean, description: "false posts nothing"}
                 duration_ms: {type: integer}
@@ -391,7 +395,7 @@ def score_exercise():
                 hints: {type: array, items: {type: string, enum: [vocabulary, grammar, calligraphy, any]}, description: "hint types taken; each caps only the credited elements of its kind (absent + hint_used = any)"}
     responses:
         200:
-            description: "{success, correct, total, summary}; summary = {before, after, level, level_up, parts}: the mean score change of the elements it credited, for the bar under the card, and one part per element {element_id, kind, label, before, after, level_before, level_after, capped, hint_capped}"
+            description: "{success, correct, total, scored, summary}; scored false = the exercise is linked to no studied element and nothing was written; summary = {before, after, level, level_up, parts}: one part per credited element {element_id, kind, label, before, after, level_before, level_after, capped, hint_capped, verdict (used_well|used_wrong|not_used), small_step, combined?}"
         400:
             description: Invalid body, or a result names an element the exercise is not linked to
         404:
@@ -406,7 +410,8 @@ def score_exercise():
             return jsonify({'success': True, 'credited': False})
         counts = exercise_service.credit(
             exercise_id, [r.model_dump() for r in answer.results], user_id=current_user_id(),
-            duration_ms=answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types)
+            duration_ms=answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types,
+            passed=answer.passed, not_used=answer.not_used, skill=answer.skill, evidence_type=answer.evidence_type)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     if counts is None:
@@ -448,7 +453,8 @@ def override_exercise(exercise_id: str):
     try:
         answer = parse_exercise_answer(data)
         out = exercise_service.override(exercise_id, current_user_id(), str(attempt_id), [r.model_dump() for r in answer.results],
-                                        answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types)
+                                        answer.duration_ms, hint_used=answer.hint_used, attempt=answer.attempt, hints=answer.hint_types,
+                                        passed=answer.passed, not_used=answer.not_used, skill=answer.skill, evidence_type=answer.evidence_type)
     except ValueError as e:
         return jsonify({'error': str(e)}), 400
     if out is None:

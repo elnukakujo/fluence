@@ -29,7 +29,7 @@ def _client(app, db):
                       content={"segments": ["a", "b", "c"], "blanks": []})
         db.insert(ex, session=s, commit=False)
         s.flush()
-        ex.related_vocabulary.extend([s.get(Vocabulary, "voc_V1"), s.get(Vocabulary, "voc_V2")])
+        ex.related_vocabulary.append(s.get(Vocabulary, "voc_V1"))  # V2 is not linked: a linked-but-unsent element would count as not used (D1)
         ex.related_grammar.append(s.get(Grammar, "gram_G1"))
         ex.related_calligraphy.append(s.get(Calligraphy, "call_C1"))
     c = app.test_client()
@@ -135,7 +135,7 @@ def test_both_none_empty_and_any(app, db):
 def test_the_note_shows_only_when_the_cap_really_lowered_the_result(app, db):
     c = _client(app, db)
     out = _post(c, [_res("voc_V1", 0.6), _res("gram_G1", 1.0, "recognition")], hints=["vocabulary", "grammar"]).get_json()
-    assert {p["element_id"]: p["hint_capped"] for p in out["summary"]["parts"]} == {"voc_V1": False, "gram_G1": True}
+    assert {p["element_id"]: p["hint_capped"] for p in out["summary"]["parts"]} == {"voc_V1": False, "gram_G1": True, "call_C1": False}
 
 
 def test_legacy_hint_used_without_a_list_means_every_kind(app, db):
@@ -152,17 +152,18 @@ def test_an_empty_list_wins_over_a_flip_flag(app, db):
 
 def test_each_result_is_capped_before_the_element_is_averaged(app, db):
     c = _client(app, db)
-    _post(c, [_res("voc_V1", 1.0), _res("voc_V1", 0.0)], hints=["vocabulary"])        # (0.75 + 0) / 2 = 0.375: a miss; capping the mean 0.5 would pass
+    _post(c, [_res("voc_V1", 1.0), _res("voc_V1", 0.0)], hints=["vocabulary"], passed=False)        # (0.75 + 0) / 2 = 0.375: a miss; capping the mean 0.5 would pass
     with db.session_scope() as s:
         assert s.query(Score).filter(Score.element_id == "voc_V1#front").one().stability < 5
 
 
-def test_the_exercises_own_row_takes_the_mean_of_the_capped_results(app, db):
+def test_the_exercises_own_row_is_the_outcome_not_a_mean(app, db):
+    # D7 (SC-28 replaced): the hidden exercise row is 1 passed / 0 failed; the hint cap lowers the elements, never the outcome
     c = _client(app, db)
-    _post(c, [_res("voc_V1", 1.0), _res("gram_G1", 1.0, "recognition")], hints=["vocabulary", "grammar"])
+    _post(c, [_res("voc_V1", 1.0), _res("gram_G1", 1.0, "recognition")], hints=["vocabulary", "grammar"], passed=True)
     with db.session_scope() as s:
         own = s.query(Score).filter(Score.element_id == "ex_E1").one()
-    ScoreService().record(U, "voc_V2", "recall", 0.75, "typed")
+    ScoreService().record(U, "voc_V2", "recall", 1.0, "typed")
     assert own.score == pytest.approx(_score("voc_V2"))
 
 
@@ -183,7 +184,10 @@ def test_the_hint_types_are_stored_on_the_progress_rows(app, db):
 
 def test_evidence_weight_still_applies_to_a_capped_answer(app, db):
     c = _client(app, db)
-    _post(c, [_res("voc_V1", 1.0, evidence="multiple_choice"), _res("voc_V2", 1.0)], hints=["vocabulary"])
+    with db.session_scope() as s:
+        ex, v2 = s.get(Exercise, "ex_E1"), s.get(Vocabulary, "voc_V2")
+        ex.related_vocabulary.append(v2)
+    _post(c, [_res("voc_V1", 1.0, evidence="multiple_choice"), _res("voc_V2", 1.0)], hints=["vocabulary"], passed=True)
     assert 0 < _score("voc_V1") < _score("voc_V2")
 
 

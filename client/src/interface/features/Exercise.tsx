@@ -25,6 +25,7 @@ export default interface Exercise extends BaseFeature {
     user_mode?: "boost" | "ban" | null;   // this user's own mode on the exercise
     banned?: boolean;                      // effective ban (own or by type): never practised or reviewed
     boosted?: boolean;                     // effective boost
+    no_score?: boolean;                    // linked to no studied element: answering it moves no score (D6, set by the review queue)
     needs?: string[];   // what the user must still provide before practising (e.g. "audio"); empty = ready
 
     related_vocabulary?: string[];

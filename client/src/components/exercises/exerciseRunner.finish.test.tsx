@@ -15,7 +15,7 @@ const make = (type: string, content: unknown) => ({ id: "ex", exercise_type: typ
 describe("give-up", () => {
     it.each((fixtures.good as [string, unknown][]).filter(([t]) => t !== "conversation" && t !== "speaking"))("%s reveals its answer and locks its inputs", (type, content) => {
         const { container } = render(<ExerciseRunner exercise={make(type, content)} gaveUp />);
-        expect(screen.getByRole("status")).toHaveTextContent("The correct answer is:");
+        expect(screen.getAllByRole("status").map((n) => n.textContent).join(" ")).toContain("The correct answer is:");    // the fixtures link nothing: the no-score notice is a status too (D6)
         expect(container.querySelector("fieldset")).toBeDisabled();
     });
 });

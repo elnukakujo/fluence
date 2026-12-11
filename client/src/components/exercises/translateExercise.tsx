@@ -41,9 +41,9 @@ export default function TranslateExercise({ exercise, onFinished }: Omit<Exercis
             setFeedbackMessage(result.feedback);
             setCurrentLevel(getExerciseLevel("translate", result.score, t));
             if (result.correct === true) {
-                submit(result.score, { final: true, correct: true });
+                submit(result.score, { final: true, correct: true, elements: result.elements });
             } else if (attempts >= 2) {
-                submit(result.score, { final: true, correct: false }); // the third miss
+                submit(result.score, { final: true, correct: false, elements: result.elements }); // the third miss
             } else {
                 miss();
             }

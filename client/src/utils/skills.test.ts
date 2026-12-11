@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evidenceFor, exerciseResults, exerciseSkill, skillFor } from "./skills";
+import { evidenceFor, exerciseOutcome, exerciseSkill, skillFor } from "./skills";
 import type Exercise from "@/interface/features/Exercise";
 
 describe("skillFor", () => {
@@ -29,17 +29,28 @@ describe("evidenceFor", () => {
     });
 });
 
-describe("exerciseResults", () => {
+describe("exerciseOutcome (SC-35: no `rest` any more; what nothing names is the server's presumption)", () => {
     const matching = { id: "ex_1", exercise_type: "matching", related_vocabulary: ["voc_1", "voc_2"],
         content: { pairs: [["a", "b"], ["c", "d"], ["e", "f"]], element_ids: ["voc_1", "voc_1", null] } } as unknown as Exercise;
-    it("a pair credits the element it tests (two pairs on one element stay two parts); unlinked pairs credit nobody", () => {
-        expect(exerciseResults(matching, 0.7, [1, 0, 1]).map((r) => [r.element_id, r.quality, r.evidence_type])).toEqual([
-            ["voc_1", 1, "matching"], ["voc_1", 0, "matching"], ["voc_2", 0.7, "matching"]]);
+    it("a pair credits the element it tests (two pairs on one element stay two parts); a linked element no pair tests was not used", () => {
+        const o = exerciseOutcome(matching, [1, 0, 1]);
+        expect(o.results.map((r) => [r.element_id, r.quality, r.evidence_type])).toEqual([["voc_1", 1, "matching"], ["voc_1", 0, "matching"]]);
+        expect(o.notUsed).toEqual(["voc_2"]);
     });
-    it("ignores a part whose element is not linked, and an exercise with nothing linked credits itself", () => {
+    it("ignores a part whose element is not linked", () => {
         const stray = { ...matching, related_vocabulary: ["voc_2"] } as Exercise;
-        expect(exerciseResults(stray, 0.4, [1, 1, 1]).map((r) => r.element_id)).toEqual(["voc_2"]);
-        expect(exerciseResults({ id: "ex_9", exercise_type: "essay" } as Exercise, 0.8).map((r) => [r.element_id, r.skill])).toEqual([["ex_9", "recall"]]);
+        expect(exerciseOutcome(stray, [1, 1, 1])).toEqual({ results: [], notUsed: [] });
+    });
+    it("a quiz (no tagged part) sends nothing: every linked element follows the outcome, all-or-nothing (D2)", () => {
+        const quiz = { id: "ex_q", exercise_type: "quizz", related_vocabulary: ["voc_1", "voc_2"], content: { options: ["a"], correct: [0] } } as unknown as Exercise;
+        expect(exerciseOutcome(quiz, [])).toEqual({ results: [], notUsed: [] });
+    });
+    it("an evaluated answer sends used well as 1, used wrongly as 0 and not used as notUsed; a blank-tested element keeps its part", () => {
+        const ex = { id: "ex_t", exercise_type: "type_in_the_blank", related_vocabulary: ["voc_1", "voc_2", "voc_3"], related_grammar: ["gram_1"], content: { blanks: [{ answer: "x", element_id: "voc_1" }] } } as unknown as Exercise;
+        const v = (element_id: string, verdict: "used_well" | "used_wrong" | "not_used") => ({ element_id, kind: "x", verdict, by: "rule" as const, note: "", quote: null });
+        const o = exerciseOutcome(ex, [0.8], [v("voc_1", "used_wrong"), v("voc_2", "used_well"), v("voc_3", "not_used")]);
+        expect(o.results.map((r) => [r.element_id, r.quality])).toEqual([["voc_1", 0.8], ["voc_2", 1]]);
+        expect(o.notUsed).toEqual(["voc_3"]);
     });
 });
 
@@ -50,10 +61,10 @@ describe("exerciseSkill: a vocabulary is credited with the skill of the exercise
         for (const t of ["answering", "essay", "translate", "organize", "type_in_the_blank", "speaking", "conversation", "dictation"] as const) expect(exerciseSkill(t)).toBe("recall");
     });
 
-    it("exerciseResults uses it for a vocabulary only; grammar and calligraphy keep their own skill", () => {
+    it("a verdict credits a vocabulary with it; grammar and calligraphy keep their own skill", () => {
         const ex = { id: "ex_1", exercise_type: "answering", related_vocabulary: ["voc_1"], related_grammar: ["gram_1"], related_calligraphy: ["call_1"] } as Exercise;
-        expect(exerciseResults(ex, 1).map((r) => [r.element_id, r.skill])).toEqual([["voc_1", "recall"], ["gram_1", "recognition"], ["call_1", "recall"]]);
-        const quizz = { ...ex, exercise_type: "quizz" } as Exercise;
-        expect(exerciseResults(quizz, 1).map((r) => [r.element_id, r.skill])).toEqual([["voc_1", "recognition"], ["gram_1", "recognition"], ["call_1", "recall"]]);
+        const all = ["voc_1", "gram_1", "call_1"].map((element_id) => ({ element_id, kind: "x", verdict: "used_well" as const, by: "ai" as const, note: "", quote: "q" }));
+        expect(exerciseOutcome(ex, [], all).results.map((r) => [r.element_id, r.skill])).toEqual([["voc_1", "recall"], ["gram_1", "recognition"], ["call_1", "recall"]]);
+        expect(exerciseOutcome({ ...ex, exercise_type: "quizz" } as Exercise, [], all).results.map((r) => [r.element_id, r.skill])).toEqual([["voc_1", "recognition"], ["gram_1", "recognition"], ["call_1", "recall"]]);
     });
 });

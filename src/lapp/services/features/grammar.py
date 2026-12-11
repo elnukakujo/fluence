@@ -234,6 +234,7 @@ class GrammarService:
         user_id: Optional[str] = None,
         evidence_type: str = "self_grade",
         skill: Optional[str] = None,       # None = the kind's default skill (internal cascades)
+        unused: bool = False,              # SC-37: the small step of an exercise credit (score only)
         session: Optional[Session] = None,
     ) -> Score | None:
         grammar = self.get_by_id(grammar_id, session=session)
@@ -243,9 +244,9 @@ class GrammarService:
             return None
 
         previous = score_service.get(user_id, grammar_id, skill=skill or "recognition", session=session)
-        previous_score = previous.score if previous else 0.0
         updated = score_service.record(user_id, grammar_id, skill or "recognition", score, evidence_type,
-                                       hint_steps=hint_steps("Grammar", hints), session=session)
+                                       hint_steps=hint_steps("Grammar", hints), unused=unused, session=session)
+        previous_score = updated.before          # the score of that day, decayed (D13, analysis R1), not the stored row
 
         study_activity.record(
             user_id, grammar.lesson.language_id, ProgressTrackingDict(
