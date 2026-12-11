@@ -37,6 +37,16 @@ vocabulary_service = VocabularyService()
 study_activity = StudyActivity()
 score_service = ScoreService()
 
+NO_LINK_REASON = "no association found"      # EG-24: the flag an unlinked exercise always carries
+
+
+class ExerciseLinkError(ValueError):
+    """A user-facing save broke the link rules; `code` is the API error, `ids` the offending element ids."""
+    def __init__(self, code: str, ids: list[str] | None = None):
+        super().__init__(code)
+        self.code, self.ids = code, ids or []
+
+
 class ExerciseService:
     def _serialize(self, exercise: Exercise | None, as_dict: bool, include_relations: bool) -> Exercise | dict | None:
         if not as_dict or exercise is None:
@@ -71,6 +81,17 @@ class ExerciseService:
             if (g := grammar_service.get_by_id(grammar_id=gid, session=session))
         ]
         return calligraphies, vocabularies, grammars
+
+    @staticmethod
+    def _check_links(lesson_id: str, asked: list[str], found: list, kept: set[str]) -> None:
+        """Strict (user-facing) rules on a link set: known ids, own lesson (links already stored are `kept`), at least one."""
+        have = {o.id for o in found}
+        if missing := [i for i in dict.fromkeys(asked) if i not in have]:
+            raise ExerciseLinkError("unknown_link_ids", missing)
+        if foreign := [o.id for o in found if o.lesson_id != lesson_id and o.id not in kept]:
+            raise ExerciseLinkError("link_other_lesson", foreign)     # owner rule 2026-12-11
+        if not found:
+            raise ExerciseLinkError("exercise_link_required")
 
     @transactional
     def get_all(
@@ -160,7 +181,9 @@ class ExerciseService:
         session: Optional[Session] = None,
         as_dict: bool = False,
         include_relations: bool = True,
+        strict: bool = False,
     ) -> Exercise | dict | None:
+        """`strict` is for user-facing routes (raises ExerciseLinkError); internal callers keep an unlinked exercise, flagged."""
         lesson = lesson_service.get_by_id(data.lesson_id, session=session)
         if not lesson:
             logger.warning(f"Cannot create exercise, lesson not found: {data.lesson_id}")
@@ -197,6 +220,11 @@ class ExerciseService:
             grammar=related_grammar,
             session=session,
         )
+        links = [*exercise.related_calligraphy, *exercise.related_vocabulary, *exercise.related_grammar]
+        if strict:
+            self._check_links(lesson.id, [*(related_calligraphy or []), *(related_vocabulary or []), *(related_grammar or [])], links, set())
+        elif not links and not exercise.review_reason:
+            exercise.review_reason = NO_LINK_REASON
 
         result = db_manager.insert(obj=exercise, session=session, commit=False)
         return self._serialize(result, as_dict, include_relations)
@@ -209,6 +237,7 @@ class ExerciseService:
         session: Optional[Session] = None,
         as_dict: bool = False,
         include_relations: bool = True,
+        strict: bool = False,
     ) -> Exercise | dict | None:
         existing = self.get_by_id(ex_id, session=session)
         if not existing:
@@ -220,6 +249,14 @@ class ExerciseService:
         related_calligraphy = update_data.pop("related_calligraphy", None)
         related_vocabulary = update_data.pop("related_vocabulary", None)
         related_grammar = update_data.pop("related_grammar", None)
+
+        if strict:      # before any write; links already stored stay allowed even if they cross lessons
+            kept = {o.id for o in [*existing.related_calligraphy, *existing.related_vocabulary, *existing.related_grammar]}
+            if related_calligraphy is None and related_vocabulary is None and related_grammar is None:
+                self._check_links(existing.lesson_id, [], [*existing.related_calligraphy, *existing.related_vocabulary, *existing.related_grammar], kept)
+            else:
+                asked = [*(related_calligraphy or []), *(related_vocabulary or []), *(related_grammar or [])]
+                self._check_links(existing.lesson_id, asked, [o for r in self._resolve_associations(related_calligraphy, related_vocabulary, related_grammar, session) for o in r], kept)
 
         for key, value in update_data.items():
             setattr(existing, key, value)
@@ -237,6 +274,9 @@ class ExerciseService:
                 grammar=related_grammar,
                 session=session,
             )
+
+        if not (existing.related_calligraphy or existing.related_vocabulary or existing.related_grammar) and not existing.review_reason:
+            existing.review_reason = NO_LINK_REASON     # internal paths only: strict refused above
 
         if data.tags is not None:
             existing.tags = resolve_related(data.tags, Tag, session, anchor=existing)

@@ -3,6 +3,7 @@ from flask import Blueprint, request, jsonify
 from pydantic import ValidationError
 
 from ...services import ExerciseService
+from ...services.features.exercise import ExerciseLinkError
 from ...services.system_data import ScoreService, ExerciseUserPrefService, SourceService
 from ...schemas import ExerciseDict
 from ...schemas.answer import parse_exercise_answer
@@ -209,7 +210,7 @@ def create_exercise():
         require_write(data.lesson_id)
 
         # Create exercise
-        exercise = exercise_service.create(data, as_dict=True)
+        exercise = exercise_service.create(data, as_dict=True, strict=True)
         
         if exercise:
             return jsonify({
@@ -221,6 +222,8 @@ def create_exercise():
             
     except ValidationError as e:
         return jsonify({'error': 'Validation failed', 'details': e.errors()}), 400
+    except ExerciseLinkError as e:
+        return jsonify({'error': e.code, 'ids': e.ids}), 400
 
 
 @bp.route('/<exercise_id>', methods=['PUT', 'PATCH'])
@@ -317,7 +320,7 @@ def update_exercise(exercise_id: str):
         require_write(exercise_id)
         data = parse_json(ExerciseDict)
 
-        exercise = exercise_service.update(exercise_id, data, as_dict=True)
+        exercise = exercise_service.update(exercise_id, data, as_dict=True, strict=True)
         
         if exercise:
             return jsonify({
@@ -329,6 +332,8 @@ def update_exercise(exercise_id: str):
             
     except ValidationError as e:
         return jsonify({'error': 'Validation failed', 'details': e.errors()}), 400
+    except ExerciseLinkError as e:
+        return jsonify({'error': e.code, 'ids': e.ids}), 400
 
 
 @bp.route('/<exercise_id>', methods=['DELETE'])
