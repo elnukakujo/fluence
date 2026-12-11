@@ -306,8 +306,8 @@ class ExerciseService:
             return None
 
         previous = score_service.get(user_id, ex_id, skill=skill or "recall", session=session)
-        previous_score = previous.score if previous else 0.0
         updated = score_service.record(user_id, ex_id, skill or "recall", score, evidence_type, session=session)
+        previous_score = updated.before
 
         study_activity.record(
             user_id, exercise.lesson.language_id, ProgressTrackingDict(
@@ -318,7 +318,7 @@ class ExerciseService:
                 score_after=updated.score,
                 difficulty_before=previous.difficulty if previous else 0.5,
                 difficulty_after=updated.difficulty,
-                result=updated.score >= previous_score,
+                result=score >= CORRECT_AT,      # the row is the outcome (1 passed / 0 failed, SC-39), not whether it moved
                 duration_ms=duration_ms,
                 hint_used=hint_used,
                 hint_types=hint_types(hints),
