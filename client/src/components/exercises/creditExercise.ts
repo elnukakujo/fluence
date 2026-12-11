@@ -18,7 +18,7 @@ export const takeHint = (id: string, type: HintType) => { if (!hintsTaken(id).in
 export type CreditSummary = ActionResult;
 const summaries = new Map<string, CreditSummary>();
 const listeners = new Set<() => void>();
-const fromServer = (s: ScoreSummary, why?: WhyFacts, passed?: boolean): CreditSummary => ({ why, passed, state: "ready", mean: !!s.parts, before: s.before, after: s.after, level: s.level, levelUp: s.level_up, parts: s.parts ?? [], hintCapped: !!s.parts?.some((p) => p.hint_capped) });
+const fromServer = (s: ScoreSummary, why?: WhyFacts, passed?: boolean, notes?: CreditSummary["notes"]): CreditSummary => ({ why, passed, notes, state: "ready", mean: !!s.parts, before: s.before, after: s.after, level: s.level, levelUp: s.level_up, parts: s.parts ?? [], hintCapped: !!s.parts?.some((p) => p.hint_capped) });
 const publish = (id: string, s?: CreditSummary | null) => {
     if (s) summaries.set(id, s);
     else summaries.delete(id);
@@ -27,8 +27,12 @@ const publish = (id: string, s?: CreditSummary | null) => {
 export const subscribeSummary = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const summaryOf = (id: string): CreditSummary | null => summaries.get(id) ?? null;
 const PENDING: CreditSummary = { state: "loading", mean: true, before: 0, after: 0, level: "learning", levelUp: false };
-const settle = (id: string, summary?: ScoreSummary | null, why?: WhyFacts, passed?: boolean, scored = true) =>
-    publish(id, !scored ? { ...PENDING, state: "ready", noScore: true, parts: [] } : summary ? fromServer(summary, why, passed) : { ...PENDING, state: "failed" });
+const settle = (id: string, summary?: ScoreSummary | null, why?: WhyFacts, passed?: boolean, scored = true, notes?: CreditSummary["notes"]) =>
+    publish(id, !scored ? { ...PENDING, state: "ready", noScore: true, parts: [] } : summary ? fromServer(summary, why, passed, notes) : { ...PENDING, state: "failed" });
+
+/** The reason and the quoted words of each evaluated verdict, for the details panel. */
+const notesOf = (elements?: ElementVerdict[]): CreditSummary["notes"] =>
+    Object.fromEntries((elements ?? []).filter((e) => e.note || e.quote).map((e) => [e.element_id, { note: e.note, quote: e.quote, by: e.by }]));
 
 /** Post the finished attempt of an exercise: `passed` is the outcome the runner or the evaluator decided (SC-38, default: a perfect score); each linked element is credited from the blank / pair
  *  that tests it (`parts`) or from the evaluator's verdicts (`elements`); the server credits every other linked element by the outcome (SC-35/36). The true qualities go to the server with
@@ -44,7 +48,7 @@ export function creditExercise(ex: Exercise, quality: number, durationMs: number
     last = { id: ex.id!, body: { attemptId: crypto.randomUUID(), results, passed, notUsed, skill, evidenceType, attempt, durationMs, hintUsed, hints: list } };
     publish(ex.id!, PENDING);       // a new attempt: the old strip goes, the loading one takes its place
     return scoreExercise(ex.id!, { results, passed, notUsed, skill, evidenceType, attempt, final: true, durationMs, hintUsed, hints: list })
-        .then((r) => { settle(ex.id!, r?.summary, { correct: r?.correct, total: r?.total, notTyped: evidenceType === "multiple_choice" || evidenceType === "matching" }, passed, r?.scored !== false); return r; }).catch((e) => { settle(ex.id!); console.error(e); });
+        .then((r) => { settle(ex.id!, r?.summary, { correct: r?.correct, total: r?.total, notTyped: evidenceType === "multiple_choice" || evidenceType === "matching" }, passed, r?.scored !== false, notesOf(opts?.elements)); return r; }).catch((e) => { settle(ex.id!); console.error(e); });
 }
 
 /** True while the last posted attempt of this exercise had a wrong part the learner can still dispute. */
@@ -58,7 +62,7 @@ export function overrideAttempt(id: string) {
     const a = last;
     if (!a || a.id !== id) return Promise.resolve();
     last = null;
-    return overrideExercise(id, a.body).then((r) => { if (r?.summary) settle(id, r.summary); return r; }).catch(console.error);
+    return overrideExercise(id, a.body).then((r) => { if (r?.summary) settle(id, r.summary, undefined, true); return r; }).catch(console.error);
 }
 
 /** How the last attempt of this exercise went (for the grammar sheet, RC-22); null when none was posted (given up or skipped). */
