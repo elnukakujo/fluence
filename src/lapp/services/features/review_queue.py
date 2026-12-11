@@ -280,18 +280,20 @@ def _ready_exercises(user_id, language_id, scope, lesson_ids, buckets, ids, type
     own = ExerciseUserPrefService().modes_for(user_id, [c.id for c in exercises], session=session)
     modes = {c.id: effective_mode(type_prefs, c.exercise_type, own.get(c.id)) for c in exercises}
     exercises = [c for c in exercises if modes[c.id] != "ban"]
+    studied = studied_types(user_id, language_id, session=session)
+    hidden = tuple(p for p, kind in (("voc_", "vocabulary"), ("gram_", "grammar"), ("call_", "calligraphy")) if kind not in studied)
+    linked = {c.id: [e.id for e in (*c.related_vocabulary, *c.related_grammar, *c.related_calligraphy) if not e.id.startswith(hidden)] for c in exercises}      # a hidden type's link neither gates nor trains
+    if scope.kind == "daily":           # RE-15 (D6): an exercise linked to no studied element scores nothing; only an explicit practice serves it (with a warning)
+        exercises = [c for c in exercises if linked[c.id]]
     if scope.kind != "free":
         # An exercise appears once every element it trains was seen once (RD-129; never the exercise's own score).
-        studied = studied_types(user_id, language_id, session=session)
-        hidden = tuple(p for p, kind in (("voc_", "vocabulary"), ("gram_", "grammar"), ("call_", "calligraphy")) if kind not in studied)
-        linked = {c.id: [e.id for e in (*c.related_vocabulary, *c.related_grammar, *c.related_calligraphy) if not e.id.startswith(hidden)] for c in exercises}      # a hidden type's link neither gates nor trains
         element_scores = ScoreService().get_many(user_id, sorted({i for ids_ in linked.values() for i in ids_}), session=session)
         exercises = [c for c in exercises if is_eligible([i in element_scores and element_scores[i].last_seen_at is not None for i in linked[c.id]])]
     return exercises, modes
 
 
 def exercise_rank(exercise, due: set[str]) -> int:
-    """RE-15: 0 = trains a card due in this review, 1 = linked to other elements only, 2 = linked to nothing (last resort). Sorting by it is stable."""
+    """RE-15: 0 = trains a card due in this review, 1 = linked to other elements only, 2 = linked to nothing (the daily review no longer serves those, D6; an explicit scope puts them last). Sorting by it is stable."""
     linked = {x.id for x in (*exercise.related_vocabulary, *exercise.related_grammar, *exercise.related_calligraphy)}
     return 0 if linked & due else 1 if linked else 2
 

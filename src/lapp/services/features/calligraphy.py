@@ -356,6 +356,7 @@ class CalligraphyService:
         user_id: Optional[str] = None,
         evidence_type: str = "self_grade",
         skill: Optional[str] = None,       # None = the kind's default skill (internal cascades)
+        unused: bool = False,              # SC-37: the small step of an exercise credit (score only)
         session: Optional[Session] = None,
     ) -> Score | None:
         """
@@ -377,9 +378,9 @@ class CalligraphyService:
             return None
 
         previous = score_service.get(user_id, calligraphy_id, skill=skill or "recall", session=session)
-        previous_score = previous.score if previous else 0.0
         updated = score_service.record(user_id, calligraphy_id, skill or "recall", score, evidence_type,
-                                       hint_steps=hint_steps("Calligraphy", hints), session=session)
+                                       hint_steps=hint_steps("Calligraphy", hints), unused=unused, session=session)
+        previous_score = updated.before          # the score of that day, decayed (D13, analysis R1), not the stored row
 
         study_activity.record(
             user_id, calligraphy.lesson.language_id, ProgressTrackingDict(

@@ -290,7 +290,7 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
                     const averageScore = userLineIndices.reduce((acc, idx) => acc + (lineStates[idx]?.similarityScore ?? 0), 0) / userLineIndices.length;
                     const duration_ms = Math.round(performance.now() - startTimeRef.current);
                     const attemptNumber = userLineIndices.reduce((acc, idx) => acc + (lineStates[idx]?.attempts ?? 0), 0) + userLineIndices.length;
-                    creditExercise(exercise, averageScore, duration_ms, false, attemptNumber);
+                    creditExercise(exercise, averageScore, duration_ms, false, attemptNumber, undefined, { passed: true });    // every turn was right to get here; shortcut: a turn's verdicts say nothing about the other turns, so none is sent (every element counts as used)
                     setIsFinished(true);
                 } else {
                     const nextUserLine = userLineIndices.find((i) => i > currentLineIndex)!;
@@ -312,7 +312,7 @@ export default function ConversationExercise({ exercise, onFinished }: Omit<Exer
                     const previousAttempts = userLineIndices
                         .filter((idx) => idx < currentLineIndex)
                         .reduce((acc, idx) => acc + (lineStates[idx]?.attempts ?? 0) + 1, 0);
-                    creditExercise(exercise, 0, duration_ms, false, previousAttempts + newAttempts);
+                    creditExercise(exercise, 0, duration_ms, false, previousAttempts + newAttempts, undefined, { passed: false });
                     setIsFinished(true);
                 }
             }

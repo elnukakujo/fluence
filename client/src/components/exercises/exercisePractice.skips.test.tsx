@@ -43,7 +43,7 @@ describe("practice skips", () => {
     it("I don't know scores 0, reveals the answer and offers Next instead of advancing", async () => {
         render(<ExercisePractice exercise_lists={[ex("e1", "essay"), ex("e2", "quizz")]} />);
         await userEvent.click(screen.getByRole("button", { name: "I don't know" }));
-        expect(scoreExercise).toHaveBeenCalledWith("e1", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, results: [expect.objectContaining({ quality: 0, skill: "recall" })] }));
+        expect(scoreExercise).toHaveBeenCalledWith("e1", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, passed: false, results: [] }));    // a failed attempt (D8); the inability skips post nothing
         expect(current()).toBe("e1");
         expect(screen.getByText("answer shown")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "I don't know" })).toBeNull();

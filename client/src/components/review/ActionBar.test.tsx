@@ -98,10 +98,11 @@ describe("ActionBar: the strip's states (A3)", () => {
 describe("ActionBar: an exercise explains its number (A4, round 4 notes)", () => {
     const parts = [part("vocabulary", "水", true), part("vocabulary", "火", true), part("grammar", "是", false)];
 
-    it("is one button: the mean of N elements, collapsed by default", () => {
-        render(<ActionBar phase="next" onNext={() => {}} result={exerciseResult(parts)} />);
-        const strip = screen.getByRole("button", { name: /\+5 points/ });
-        expect(strip).toHaveTextContent("Average of 3 elements · Learning");
+    it("is one button: how many elements went up or down and the outcome with its counts (no average), collapsed by default", () => {
+        render(<ActionBar phase="next" onNext={() => {}} result={exerciseResult(parts, { passed: true })} />);
+        const strip = screen.getByRole("button", { name: /3 up/ });
+        expect(strip).toHaveTextContent("3 upPassed · 3 used well · 0 wrongly · 0 not used");
+        expect(strip).not.toHaveTextContent(/average/i);
         expect(strip).toHaveAttribute("aria-expanded", "false");
         expect(screen.queryByTestId("score-details")).toBeNull();
     });
@@ -161,5 +162,61 @@ describe("ActionBar: an exercise explains its number (A4, round 4 notes)", () =>
         render(<ActionBar phase="next" onNext={() => {}} result={exerciseResult([])} />);
         expect(screen.getByTestId("result-strip")).toHaveTextContent("Old exercise, linked to nothing");
         expect(screen.queryByRole("button", { name: /how the score moved/i })).toBeNull();
+    });
+});
+
+
+describe("ActionBar: the verdicts of an exercise (SC-36, D2, D5)", () => {
+    const v = (verdict: "used_well" | "used_wrong" | "not_used", label: string, over = {}) => part("vocabulary", label, false, { verdict, ...over });
+    const failed = exerciseResult([v("used_well", "学习"), v("used_wrong", "中文", { before: 40, after: 31 }), v("not_used", "每天", { before: 70, after: 68, small_step: true })], { passed: false });
+    const passed = exerciseResult([v("used_well", "学习"), v("used_wrong", "中文", { small_step: true, after: 12 }), v("not_used", "每天", { small_step: true, after: 11 })], { passed: true });
+
+    it("a failed answer: ▲ and ▼ both counted, 'Not passed' and the three counts", () => {
+        render(<ActionBar phase="next" onNext={() => {}} result={failed} />);
+        expect(screen.getByTestId("result-strip")).toHaveTextContent("1 up · 2 downNot passed · 1 used well · 1 wrongly · 1 not used");
+    });
+    it("a passed answer never shows a fall, and says nothing goes down", async () => {
+        render(<ActionBar phase="next" onNext={() => {}} result={passed} />);
+        expect(screen.getByTestId("result-strip")).toHaveTextContent("3 upPassed");
+        await userEvent.click(screen.getByTestId("result-strip"));
+        expect(screen.getByTestId("score-details")).toHaveTextContent("You passed, so nothing goes down.");
+        expect(screen.getByTestId("score-details").textContent).not.toContain("−");
+    });
+    it("the panel groups the rows by verdict and names the small steps", async () => {
+        render(<ActionBar phase="next" onNext={() => {}} result={passed} />);
+        await userEvent.click(screen.getByTestId("result-strip"));
+        expect(within(screen.getByTestId("group-used_well")).getAllByTestId("score-part")).toHaveLength(1);
+        expect(screen.getByTestId("group-used_wrong")).toHaveTextContent("Small step: used wrongly, but you passed");
+        expect(screen.getByTestId("group-not_used")).toHaveTextContent("Small step: not used");
+    });
+    it("a quiz reads as plain used well / used wrongly: the word 'presumed' appears nowhere (D2)", async () => {
+        const quiz = exerciseResult([v("used_wrong", "学习", { before: 40, after: 31 }), v("used_wrong", "中文", { before: 40, after: 31 })], { passed: false });
+        const { container } = render(<ActionBar phase="next" onNext={() => {}} result={quiz} />);
+        await userEvent.click(screen.getByTestId("result-strip"));
+        expect(container.textContent).toContain("0 used well · 2 wrongly");
+        expect(container.textContent!.toLowerCase()).not.toMatch(/presum|not checked|assumed/);
+    });
+    it("shows the reason and the quoted words of an evaluated verdict, and where it was checked", async () => {
+        render(<ActionBar phase="next" onNext={() => {}} result={{ ...failed, notes: { "vocabulary_中文": { note: "wrong form", quote: "汉语", by: "ai" } } }} />);
+        await userEvent.click(screen.getByTestId("result-strip"));
+        expect(screen.getByTestId("group-used_wrong")).toHaveTextContent("wrong form “汉语” · Checked by AI");
+    });
+    it("a vocabulary row shows its face's own move with the whole-vocabulary score under it (D14)", async () => {
+        const face = exerciseResult([v("used_well", "学习", { before: 0, after: 28, combined: { before: 54, after: 51 } })], { passed: true });
+        render(<ActionBar phase="next" onNext={() => {}} result={face} />);
+        await userEvent.click(screen.getByTestId("result-strip"));
+        expect(screen.getByTestId("score-part")).toHaveTextContent("0 → 28");
+        expect(screen.getByTestId("score-part")).toHaveTextContent("Whole vocabulary: 54 → 51");
+    });
+    it("an exercise linked to no element: a plain status, no button, no panel (D6)", () => {
+        render(<ActionBar phase="next" onNext={() => {}} result={{ state: "ready", noScore: true, mean: true, before: 0, after: 0, level: "learning", levelUp: false, parts: [] }} />);
+        expect(screen.getByTestId("result-strip")).toHaveTextContent("No score changedLinked to no element");
+        expect(screen.getByTestId("result-strip").tagName).toBe("SPAN");
+        expect(screen.queryByRole("button", { name: /how/i })).toBeNull();
+    });
+    it("no result card is rendered: only the strip and the foldable panel carry the verdicts (D5)", async () => {
+        render(<ActionBar phase="next" onNext={() => {}} result={failed} />);
+        expect(screen.queryByTestId("result-card")).toBeNull();
+        expect(document.body.textContent).not.toMatch(/everything was right|used all/i);
     });
 });

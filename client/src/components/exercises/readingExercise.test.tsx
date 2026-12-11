@@ -53,7 +53,7 @@ describe("reading exercise", () => {
     expect(screen.queryByText("rec")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Easy/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "I've read it" }));
-    expect(api.scoreExercise).toHaveBeenCalledWith("ex_1", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, results: [expect.objectContaining({ quality: 1, skill: "recall", evidence_type: "self_grade" })] }));
+    expect(api.scoreExercise).toHaveBeenCalledWith("ex_1", expect.objectContaining({ final: true, hintUsed: false, attempt: 1, passed: true, evidenceType: "self_grade", results: [] }));
     expect(screen.queryByRole("button", { name: "I've read it" })).not.toBeInTheDocument();
     expect(api.scoreExercise).toHaveBeenCalledTimes(1);
   });

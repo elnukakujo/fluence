@@ -23,8 +23,9 @@ from ..system_data import ScoreService
 from .calligraphy import CalligraphyService
 from .grammar import GrammarService
 from .study_goal import StudyGoalService
+from .studied_types import studied_types
 from .vocabulary import VocabularyService
-from ..exercises.credit import group_results
+from ..exercises.credit import plan_credit
 from ..exercises.content import normalise_exercise
 
 logger = logging.getLogger(__name__)
@@ -305,8 +306,8 @@ class ExerciseService:
             return None
 
         previous = score_service.get(user_id, ex_id, skill=skill or "recall", session=session)
-        previous_score = previous.score if previous else 0.0
         updated = score_service.record(user_id, ex_id, skill or "recall", score, evidence_type, session=session)
+        previous_score = updated.before
 
         study_activity.record(
             user_id, exercise.lesson.language_id, ProgressTrackingDict(
@@ -317,7 +318,7 @@ class ExerciseService:
                 score_after=updated.score,
                 difficulty_before=previous.difficulty if previous else 0.5,
                 difficulty_after=updated.difficulty,
-                result=updated.score >= previous_score,
+                result=score >= CORRECT_AT,      # the row is the outcome (1 passed / 0 failed, SC-39), not whether it moved
                 duration_ms=duration_ms,
                 hint_used=hint_used,
                 hint_types=hint_types(hints),
@@ -330,34 +331,60 @@ class ExerciseService:
 
     @transactional
     def credit(self, ex_id: str, results: list[dict], user_id: str, duration_ms: float, hint_used: bool = False,
-               attempt: int = 1, hints: Optional[list[str]] = None, session: Optional[Session] = None) -> dict | None:
-        """Credit each linked element from its own blanks / pairs, once per (element, skill) at the average quality.
-        Only called for the final attempt. The exercise's own row gets the mean of every result.
-        Returns {correct, total, summary}, None if the exercise is missing; ValueError for an element it is not linked to.
-        `summary` is what the answer did, for the bar under the card: the mean score before and after over the linked elements it credited
-        (the exercise's own row when it links none), the level of that mean, whether one of them crossed up into known / mastered, and `parts`:
-        one entry per credited element (its own change, and whether a hint lowered it, RC-25). `hints` = the hint types taken (`vocabulary`,
-        `grammar`, `calligraphy`, `any`): each result is capped by its own element's kind before the average, the other kinds keep their credit."""
+               attempt: int = 1, hints: Optional[list[str]] = None, passed: Optional[bool] = None, not_used: Optional[list[str]] = None,
+               skill: str = "recall", evidence_type: Optional[str] = None, complete: bool = True, session: Optional[Session] = None) -> dict | None:
+        """Credit each linked element of the final attempt by the outcome and its verdict (`plan_credit`, SC-35/36): used well gains, used wrongly or not
+        used take the small step on a pass and lose on a fail, an element nothing says is used follows the outcome. One update per (element, skill)
+        (DM-57). The exercise's own row is 1 (passed) / 0 (failed, SC-39). An exercise linked to no studied element writes nothing (D6).
+        `passed` None = an old client: guessed from the mean quality of its results and logged (D9). `complete=False` (override) credits the results only.
+        Returns {correct, total, scored, summary}, None if the exercise is missing; ValueError for a bad element or a missing outcome.
+        `summary.parts`: one entry per credited element: its before / after (the score of that day, D13; a vocabulary reads its answered faces' own
+        move, D14, with `combined` under it), whether a hint lowered it, its `verdict` and whether it was a `small_step`. `hints` = the hint types
+        taken: each step is capped by its own element's kind before the factor, the other kinds keep their credit."""
         exercise = self.get_by_id(ex_id, session=session)
         if not exercise:
             return None
-        linked = {e.id: svc for related, svc in ((exercise.related_vocabulary, vocabulary_service), (exercise.related_grammar, grammar_service),
-                                                 (exercise.related_calligraphy, calligraphy_service)) for e in related}
-        if not {r["element_id"] for r in results} <= {*linked, ex_id}:      # the exercise itself stands for "no linked element"
-            raise ValueError("a result names an element the exercise is not linked to")
+        every, linked = self._linked(exercise, user_id, session)
+        not_used = list(not_used or [])
+        if not {r["element_id"] for r in results} <= {*every, ex_id} or not set(not_used) <= set(every) or {r["element_id"] for r in results} & set(not_used):
+            raise ValueError("a result names an element the exercise is not linked to, or an element is both used and not used")
+        results = [r for r in results if r["element_id"] in linked]
+        if not linked:
+            return {"correct": 0, "total": 0, "scored": False, "summary": {"before": 0.0, "after": 0.0, "level": "learning", "level_up": False, "parts": []}}
+        if passed is None:
+            if not results:
+                raise ValueError("passed is required")
+            passed = mean(r["quality"] for r in results) >= CORRECT_AT
+            logger.info("exercise.score.passed_guessed exercise=%s passed=%s", ex_id, passed)     # D9: an old client; removed one release later
         if has_request_context():
             g.review_card_id = ex_id             # every row this exercise writes is one card (ST-9)
         started = datetime.now()
         try:
-            lowered = self._credit_results(ex_id, results, linked, user_id, duration_ms, hint_used, hints or [], attempt, session)
+            # RC-25: each result is capped by its kind BEFORE the element is averaged (a capped mean of 0.5 would pass; 0.75 and 0 does not)
+            cap = lambda r: min(r["quality"], hint_cap(hint_steps(kind_of(r["element_id"]).name, hints or [])))
+            capped = [{**r, "quality": cap(r)} for r in results]
+            steps = plan_credit(list(linked), capped, not_used, passed, skill=skill, evidence_type=evidence_type or (results[0]["evidence_type"] if results else "typed"),
+                                complete=complete)
+            lowered, faces = self._credit_steps(ex_id, steps, linked, passed, user_id, duration_ms, hint_used, hints or [], attempt,
+                                                 evidence_type or (results[0]["evidence_type"] if results else "typed"), session)
+            lowered |= {r["element_id"] for r in results if cap(r) < r["quality"]}
         finally:
             if has_request_context():
                 g.review_card_id = None
-        return {"correct": sum(r["quality"] >= CORRECT_AT for r in results), "total": len(results),
-                "summary": self._summary(ex_id, user_id, started, list(linked), lowered, session)}
+        outcomes = {st["element_id"]: {**st, "faces": faces.get(st["element_id"])} for st in steps}
+        return {"correct": sum(r["quality"] >= CORRECT_AT for r in results), "total": len(results), "scored": True,
+                "summary": self._summary(ex_id, user_id, started, list(linked), lowered, outcomes, session)}
 
     @staticmethod
-    def _summary(ex_id: str, user_id: str, since: datetime, link_order: list[str], lowered: set[str], session: Session) -> dict | None:
+    def _linked(exercise, user_id: str, session: Session) -> tuple[dict, dict]:
+        """({linked id: service}, the same without the types the course does not study: a hidden type neither trains nor gates)."""
+        every = {e.id: svc for related, svc in ((exercise.related_vocabulary, vocabulary_service), (exercise.related_grammar, grammar_service),
+                                                (exercise.related_calligraphy, calligraphy_service)) for e in related}
+        studied = studied_types(user_id, exercise.lesson.language_id, session=session)
+        return every, {i: svc for i, svc in every.items() if kind_of(i).name.lower() in studied}
+
+    @staticmethod
+    def _summary(ex_id: str, user_id: str, since: datetime, link_order: list[str], lowered: set[str], outcomes: dict, session: Session) -> dict | None:
         """The rows this credit wrote (one card, ST-9): the same parts the session summary averages."""
         session.flush()
         rows = session.query(ProgressTracking).filter(ProgressTracking.user_id == user_id, ProgressTracking.card_id == ex_id,
@@ -369,47 +396,61 @@ class ExerciseService:
         before, after = mean(r.score_before for r in parts), mean(r.score_after for r in parts)
         return {"before": before, "after": after, "level": level_for(after),
                 "level_up": any(level_for(r.score_after) != level_for(r.score_before) and level_for(r.score_after) != "learning" for r in parts),
-                "parts": [ExerciseService._part(r, user_id, r.element_id in lowered, session) for r in credited]}
+                "parts": [ExerciseService._part(r, user_id, r.element_id in lowered, outcomes.get(r.element_id, {}), session) for r in credited]}
 
     @staticmethod
-    def _part(row: ProgressTracking, user_id: str, hint_capped: bool, session: Session) -> dict:
-        """One credited element for the bar's details: what it was and how it moved. `capped` = nothing gained because it earned the day's limit already."""
+    def _part(row: ProgressTracking, user_id: str, hint_capped: bool, outcome: dict, session: Session) -> dict:
+        """One credited element for the bar's details: what it was and how it moved. `capped` = nothing gained because it earned the day's limit already.
+        A vocabulary shows what its answered faces did on their own (a new face reads 0 -> 28, D14) and the combined score as `combined`."""
         today = learner_today(request.headers.get("X-Timezone") if has_request_context() else None)
         held = session.query(Score).filter(Score.user_id == user_id, Score.element_id.like(f"{row.element_id}%"), Score.day_date == today,
                                            Score.day_gain >= DAY_GAIN_CAP).first()
-        return {"element_id": row.element_id, "kind": row.element_type, "label": StudyGoalService._describe(row.element_id, session)[0],
-                "before": row.score_before, "after": row.score_after, "level_before": level_for(row.score_before), "level_after": level_for(row.score_after),
-                "capped": bool(held and row.score_after <= row.score_before), "hint_capped": hint_capped}
+        faces = outcome.get("faces")
+        before, after = (mean(f["before"] for f in faces), mean(f["after"] for f in faces)) if faces else (row.score_before, row.score_after)
+        part = {"element_id": row.element_id, "kind": row.element_type, "label": StudyGoalService._describe(row.element_id, session)[0],
+                "before": before, "after": after, "level_before": level_for(before), "level_after": level_for(after),
+                "capped": bool(held and after <= before), "hint_capped": hint_capped,
+                "verdict": outcome.get("verdict"), "small_step": bool(outcome.get("small_step"))}
+        if faces:
+            part["combined"] = {"before": row.score_before, "after": row.score_after}
+        return part
 
-    def _credit_results(self, ex_id, results, linked, user_id, duration_ms, hint_used, hints, attempt, session) -> set[str]:
-        """Returns the ids of the elements whose credit a hint lowered. Each result is capped by its own kind BEFORE the per-element average
-        (capping the mean would let a half-right answer lose nothing); the linked service caps again with the same list (a `min`, so once)."""
-        lowered, capped = set(), []
-        for r in results:
-            q = min(r["quality"], hint_cap(hint_steps(kind_of(r["element_id"]).name, hints)))
-            if q < r["quality"]:
-                lowered.add(r["element_id"])
-            capped.append({**r, "quality": q})
-        for (element_id, skill), (quality, evidence) in group_results(capped).items():
-            if element_id != ex_id:
-                # a vocabulary takes the skill of the exercise type (the client sends it, RD-126); a grammar takes exercise credit on its own "practice" row (SC-30)
-                face_skill = "practice" if kind_of(element_id).name == "Grammar" else skill
-                linked[element_id].update_score(element_id, score=quality, duration_ms=duration_ms, hint_used=hint_used, hints=hints,
-                                                user_id=user_id, skill=face_skill, evidence_type=evidence, session=session)
-        self.update_score(ex_id, mean(r["quality"] for r in capped), duration_ms, hint_used=hint_used, hints=hints, attempt_number=attempt,
-                          user_id=user_id, evidence_type=results[0]["evidence_type"], session=session)
-        return lowered
+    def _credit_steps(self, ex_id, steps, linked, passed, user_id, duration_ms, hint_used, hints, attempt, evidence_type, session) -> tuple[set[str], dict]:
+        """Write the steps of `plan_credit` and the exercise's own row. Returns (ids whose credit a hint lowered, {element id: faces the write touched}).
+        Each step is capped by its own kind BEFORE the small-step factor (the linked service caps again with the same list: a `min`, so once)."""
+        lowered, faces = set(), {}
+        for st in steps:
+            q = min(st["quality"], hint_cap(hint_steps(kind_of(st["element_id"]).name, hints)))
+            if q < st["quality"]:
+                lowered.add(st["element_id"])
+            # a grammar takes exercise credit on its own "practice" row (SC-30); a vocabulary takes the skill the client sent (RD-126)
+            face_skill = "practice" if kind_of(st["element_id"]).name == "Grammar" else st["skill"]
+            row = linked[st["element_id"]].update_score(st["element_id"], score=q, duration_ms=duration_ms, hint_used=hint_used, hints=hints, user_id=user_id,
+                                                        skill=face_skill, evidence_type=st["evidence_type"], unused=st["unused"], session=session)
+            faces[st["element_id"]] = getattr(row, "faces", None)
+        self.update_score(ex_id, 1.0 if passed else 0.0, duration_ms, hint_used=hint_used, hints=hints, attempt_number=attempt,
+                          user_id=user_id, evidence_type=evidence_type, session=session)
+        return lowered, faces
 
     @transactional
     def override(self, ex_id: str, user_id: str, attempt_id: str, results: list[dict], duration_ms: float,
-                 hint_used: bool = False, attempt: int = 1, hints: Optional[list[str]] = None, session: Optional[Session] = None) -> dict | None:
-        """The learner says a wrong answer was right: credit the results that fell short at full quality (hints still cap each kind), once per attempt.
-        Nothing is credited when every result was already right or the attempt was overridden before; a score never goes down."""
+                 hint_used: bool = False, attempt: int = 1, hints: Optional[list[str]] = None, passed: Optional[bool] = None,
+                 not_used: Optional[list[str]] = None, skill: str = "recall", evidence_type: Optional[str] = None, session: Optional[Session] = None) -> dict | None:
+        """The learner says a wrong answer was right: credit what fell short at full quality (hints still cap each kind), once per attempt.
+        What fell short = the results below CORRECT_AT and, when the attempt FAILED, the linked elements the failure was presumed on (a quiz, an unsure AI, D2/D3).
+        An element found not used keeps its step; nothing is credited when nothing fell short or the attempt was overridden before; a score never goes down."""
+        exercise = self.get_by_id(ex_id, session=session)
+        if not exercise:
+            return None
+        _, linked = self._linked(exercise, user_id, session)
+        named, skipped = {r["element_id"] for r in results}, set(not_used or [])
         wrong = [{**r, "quality": 1.0} for r in results if r["quality"] < CORRECT_AT]
+        if passed is False:
+            wrong += [{"element_id": i, "quality": 1.0, "skill": skill, "evidence_type": evidence_type or "multiple_choice"} for i in linked if i not in named | skipped]
         seen = session.query(OverrideFlag).filter_by(user_id=user_id, exercise_id=ex_id, attempt_id=attempt_id).first()
         if not wrong or seen:
             return {"credited": False}
-        counts = self.credit(ex_id, wrong, user_id, duration_ms, hint_used, attempt, hints=hints, session=session)
+        counts = self.credit(ex_id, wrong, user_id, duration_ms, hint_used, attempt, hints=hints, passed=True, complete=False, session=session)
         if counts is None:
             return None
         session.add(OverrideFlag(id=db_manager.generate_new_id(OverrideFlag, session=session),

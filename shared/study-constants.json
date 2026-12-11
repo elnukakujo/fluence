@@ -27,7 +27,7 @@
     "leaveCorrectInRow": 3
   },
   "grammarBlend": {
-    "_todo": "TODO(owner): minimum exercise answers before a grammar starts to be replaced, the exercise score that replaces it fully, and the floor weight of the reading card (10%, or 8%)",
+    "_todo": "TODO(owner): graded exercise answers over which a grammar is replaced step by step (1/n each, D15), the exercise score that replaces it fully, and the floor weight of the reading card (10%, or 8%)",
     "minAnswers": 5,
     "anchorScore": 60,
     "floorWeight": 0.1

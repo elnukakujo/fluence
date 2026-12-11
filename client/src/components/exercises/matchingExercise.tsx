@@ -114,7 +114,7 @@ export default function MatchingExercise({ exercise, onFinished }: Omit<Exercise
     useEffect(() => {
         if (isSuccess) {
             const duration_ms = Math.round(performance.now() - startTimeRef.current);
-            creditExercise(exercise, 1, duration_ms, false, 4 - attempts, pairs.map(() => 1));
+            creditExercise(exercise, 1, duration_ms, false, 4 - attempts, pairs.map(() => 1), { passed: true });
         };
     }, [isSuccess, exercise]);
 

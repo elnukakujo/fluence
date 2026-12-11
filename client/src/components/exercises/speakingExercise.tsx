@@ -61,9 +61,9 @@ export default function SpeakingExercise({ exercise, onFinished }: Omit<Exercise
             setSimilarity(result.score);
 
             if (result.correct) {
-                submit(1, { correct: true });
+                submit(1, { correct: true, elements: result.elements });
             } else if (attempts >= 2) {
-                submit(0, { final: true }); // the third miss
+                submit(0, { final: true, correct: false, elements: result.elements }); // the third miss
             } else {
                 miss();
             }

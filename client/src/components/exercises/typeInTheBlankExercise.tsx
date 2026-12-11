@@ -51,9 +51,9 @@ export default function TypeInTheBlankExercise({ exercise, onFinished }: Omit<Ex
             setCurrentLevel(getExerciseLevel("type_in_the_blank", result.score, t));
             const parts = (result.blanks as number[] | undefined)?.map(blankQuality);   // each blank credits the element it tests
             if (result.correct === true) {
-                submit(result.score, { final: true, correct: true, parts });
+                submit(result.score, { final: true, correct: true, parts, elements: result.elements });
             } else if (attempts >= 2) {
-                submit(result.score, { final: true, correct: false, parts }); // the third miss
+                submit(result.score, { final: true, correct: false, parts, elements: result.elements }); // the third miss
             } else {
                 miss();
             }

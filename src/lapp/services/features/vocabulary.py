@@ -291,6 +291,7 @@ class VocabularyService:
         side: Optional[str] = None,
         evidence_type: str = "self_grade",
         skill: Optional[str] = None,       # None = the kind's default skill (internal cascades)
+        unused: bool = False,              # SC-37: the small step of an exercise credit (score only)
         session: Optional[Session] = None,
     ) -> Score | None:
         if side is not None and side not in SIDES:
@@ -303,9 +304,12 @@ class VocabularyService:
         previous = score_service.get(user_id, voc_id, session=session)
         previous_score = previous.score if previous else 0.0
         # no side (old clients): both sides; a face tests one skill (front recognition, back recall)
+        faces = []
         for sd in ([side] if side else SIDES):
             updated = score_service.record_side(user_id, voc_id, sd, skill or SIDE_SKILL[sd], score, evidence_type,
-                                                hint_steps=hint_steps("Vocabulary", hints), session=session)
+                                                hint_steps=hint_steps("Vocabulary", hints), unused=unused, session=session)
+            faces.append(updated.face)
+        updated.faces = faces                 # what each answered face did on its own (D14), read by the exercise credit
 
         study_activity.record(
             user_id, vocabulary.lesson.language_id, ProgressTrackingDict(

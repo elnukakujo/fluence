@@ -4,7 +4,7 @@ import { useFinished, type ExerciseRunnerProps } from "./exerciseFinish";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import Exercise from "@/interface/features/Exercise";
-import { evaluateText } from "@/api/process";
+import { evaluateText, type ElementVerdict } from "@/api/process";
 import { creditExercise } from "./creditExercise";
 import AutoResizeTextArea from "@/components/ui/textArea/autoResizeTextArea";
 import ElementMediaCard from "@/components/elements/elementMediaCard";
@@ -41,15 +41,15 @@ export default function DictationExercise({ exercise, onFinished }: Omit<Exercis
     const submit = async () => {
         const text = lines.map((_, i) => (typed[i] ?? "").trim()).filter(Boolean).join(" ");
         setLoading(true);
-        let score = 0, message: string | null = null, correct = false;
+        let score = 0, message: string | null = null, correct = false, elements: ElementVerdict[] | undefined;
         try {
             if (text) {   // nothing typed = score 0, no server call
                 const result = await evaluateText(exercise.id!, text);
-                score = result.score; message = result.feedback; correct = result.correct === true;
+                score = result.score; message = result.feedback; correct = result.correct === true; elements = result.elements;
             }
             setFeedback({ message, correct, level: getExerciseLevel("translate", score, t).label });
             setDone(true);
-            creditExercise(exercise, score, Math.round(performance.now() - startTimeRef.current), false, 1);
+            creditExercise(exercise, score, Math.round(performance.now() - startTimeRef.current), false, 1, undefined, { passed: correct, elements });
         } catch (e) {
             console.error("Error evaluating dictation:", e);
         } finally {
