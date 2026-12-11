@@ -6,7 +6,7 @@ import pytest
 
 from lapp.utils.scoring import (
     EVIDENCE_WEIGHTS, ScoreState, apply_answer, effective_score, is_weak, level_for,
-    grammar_blend, grammar_weight, is_replaced,
+    grammar_blend, grammar_weight, is_replaced, UNUSED_FACTOR, PASS_BARS, CORRECT_AT,
 )
 
 T0 = datetime(2026, 1, 1, 12, 0)
@@ -146,8 +146,17 @@ def test_old_wrongs_outside_window_do_not_count():
     assert not s.is_leech
 
 
-def test_weight_is_one_without_enough_answers():
-    assert grammar_weight(90, 4) == 1.0
+def test_weight_ramps_one_fifth_per_answer():
+    """D15 (analysis R3): the exercise weight takes over step by step from the 1st to the 5th answer, not all at the 5th."""
+    assert grammar_weight(90, 0) == 1.0
+    assert [grammar_weight(60, n) for n in range(1, 6)] == pytest.approx([1 - 0.9 * n / 5 for n in range(1, 6)])
+    assert grammar_weight(90, 4) == pytest.approx(1 - 0.9 * 0.8)
+
+
+def test_no_single_answer_drops_a_grammar_like_the_old_65_to_49_step():
+    """D15: reading 65, exercises at 33: the blend used to read 65 at the 4th answer and 49 at the 5th (-16)."""
+    blends = [grammar_blend(65, 33, n) for n in range(1, 9)]
+    assert max(a - b for a, b in zip([65.0] + blends, blends)) < 5
 
 
 def test_weight_is_one_when_practice_is_zero():
@@ -193,3 +202,59 @@ def test_answered_row_fades_to_the_floor_not_to_zero_and_unseen_row_stays_zero()
     assert effective_score(60, 5, T0, T0 + 400 * DAY) == pytest.approx(10)
     assert effective_score(0, 5, T0, T0 + 400 * DAY) == 0
     assert effective_score(4, 5, T0, T0 + 400 * DAY) == pytest.approx(4)   # the floor never raises
+
+
+# ---- exercise credit pass/fail (D1, D7, SC-37) ------------------------------------------------------------------------
+def _gain(state, q, unused=False):
+    return apply_answer(state, q, 1.0, T0, unused=unused)
+
+
+def test_unused_factor_is_a_quarter_next_to_correct_at():
+    assert UNUSED_FACTOR == 0.25 and CORRECT_AT == 0.5
+
+
+@pytest.mark.parametrize("start", [10, 52, 90])
+def test_small_gain_is_a_quarter_of_a_perfect_answers_gain(start):
+    base = fresh(score=start, last_seen_at=T0)
+    full, small = _gain(base, 1.0), _gain(base, 1.0, unused=True)
+    assert small.score - start == pytest.approx(UNUSED_FACTOR * (full.score - start))
+
+
+def test_small_loss_is_a_quarter_of_a_misses_loss():
+    base = fresh(score=52, last_seen_at=T0)
+    assert 52 - _gain(base, 0.0, unused=True).score == pytest.approx(UNUSED_FACTOR * (52 - _gain(base, 0.0).score))
+
+
+def test_small_step_example_52_is_plus_3_6_and_minus_3_9():
+    base = fresh(score=52, last_seen_at=T0)
+    assert _gain(base, 1.0, unused=True).score == pytest.approx(52 + 3.6)
+    assert _gain(base, 0.0, unused=True).score == pytest.approx(52 - 3.9)
+
+
+def test_small_step_is_score_only_stability_leech_recent_untouched():
+    base = replace(fresh(score=50, stability=8, last_seen_at=T0), recent="0101", is_leech=False)
+    for q in (1.0, 0.0):
+        after = _gain(base, q, unused=True)
+        assert (after.stability, after.recent, after.is_leech) == (8, "0101", False)
+        assert after.last_seen_at == T0                       # same instant here; a later one is set (next test)
+
+
+def test_small_step_still_decays_and_stamps_last_seen():
+    base = fresh(score=80, stability=2, last_seen_at=T0)
+    after = apply_answer(base, 1.0, 1.0, T0 + 2 * DAY, unused=True)
+    assert after.last_seen_at == T0 + 2 * DAY and after.score == pytest.approx(40 + 0.25 * 0.3 * 60)   # decayed once, then the step
+
+
+def test_small_step_gain_is_capped_after_the_factor_by_the_day_cap():
+    base = replace(fresh(score=20, last_seen_at=T0), day_date=T0.date(), day_gain=26.0)
+    assert _gain(base, 1.0, unused=True).score == pytest.approx(22)       # the step (4.8) is cut to what is left of the day (2)
+
+
+def test_small_loss_gives_day_allowance_back():
+    base = replace(fresh(score=50, last_seen_at=T0), day_date=T0.date(), day_gain=10.0)
+    assert _gain(base, 0.0, unused=True).day_gain == pytest.approx(10 - 0.25 * 0.3 * 50)
+
+
+def test_pass_bars_live_in_one_place_values_kept():
+    assert PASS_BARS == {"speaking": 0.70, "type_in_the_blank": 0.70, "organize": 0.65, "translate": 0.80, "answering": 0.55,
+                         "conversation": 0.50, "essay": 0.45, "dictation": 0.80}

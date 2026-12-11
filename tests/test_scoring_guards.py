@@ -43,3 +43,10 @@ def test_only_the_engine_holds_the_hint_caps_and_the_hint_table():
     """RC-25: which hint lowers which kind, and the cap values, live in utils/scoring.py (the numbers in shared/study-constants.json)."""
     pattern = re.compile(r"HINT_AFFECTS\s*=|EXERCISE_HINTS\s*=|CARD_HINTS\s*=|\[\"hints\"\]\[\"caps\"\]|HINT_CAPS\s*=")
     assert [str(p) for p, t in _sources() if pattern.search(t)] == []
+
+
+def test_unused_factor_and_pass_bars_live_only_in_the_engine():
+    """SC-37 / spec §8: `UNUSED_FACTOR` is defined, and the pass-bar literals are written, only in utils/scoring.py."""
+    assert [str(p) for p, t in _sources() if re.search(r"UNUSED_FACTOR\s*=|PASS_BARS\s*=", t)] == []
+    bars = re.compile(r"\"(speaking|type_in_the_blank|organize|translate|answering|conversation|essay|dictation)\"\s*:\s*0\.\d+")
+    assert [str(p) for p, t in _sources() if bars.search(t)] == []

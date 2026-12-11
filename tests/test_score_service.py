@@ -155,13 +155,13 @@ def test_failed_exercises_keep_the_weight_at_one(db):
     assert ScoreService().priority_inputs("user_U1", ["gram_G1"], datetime.now(), date.today())["gram_G1"].weight == 1.0
 
 
-def test_four_exercise_answers_do_not_replace_anything(db):
+def test_four_exercise_answers_replace_four_fifths_at_most(db):   # D15: the take-over ramps over the first five answers
     from datetime import date
     _seed_users(db)
     ScoreService().record("user_U1", "gram_G1", "recognition", 1.0, "self_grade")
     _practice(4)
     _set(db, "gram_G1", "practice", 90)
-    assert ScoreService().priority_inputs("user_U1", ["gram_G1"], datetime.now(), date.today())["gram_G1"].weight == 1.0
+    assert ScoreService().priority_inputs("user_U1", ["gram_G1"], datetime.now(), date.today())["gram_G1"].weight == pytest.approx(1 - 0.9 * 0.8)
 
 
 def test_skill_scores_of_a_grammar_is_one_entry_holding_the_blend(db):

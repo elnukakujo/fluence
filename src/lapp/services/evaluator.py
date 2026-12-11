@@ -23,6 +23,7 @@ from ..utils import (
     get_stt_pipe,
 )
 from ..utils.typed_similarity import closeness
+from ..utils.scoring import DEFAULT_PASS_BAR, PASS_BARS
 from .features import ExerciseService
 from .exercises.registry import EXERCISE_TYPES, exercise_type
 from .feedback import FeedbackService
@@ -52,16 +53,7 @@ class EvaluatorService:
 
     exercises_scales = {t: exercise_type(t).scale for t in EXERCISE_TYPES if exercise_type(t).scale is not None}  # from the exercise registry
 
-    exercises_thresholds = {
-        "speaking":0.70,
-        "type_in_the_blank":0.70,
-        "organize":0.65,
-        "translate":0.80,
-        "answering":0.55,
-        "conversation":0.50,
-        "essay":0.45,
-        "dictation":0.80,   # TODO(user): dictation pass threshold; 0.80 mirrors translate until the user sets it
-    }
+    exercises_thresholds = PASS_BARS     # the one place is utils/scoring.py (spec §8)
 
     grammar_fallback_score = 1.0
 
@@ -383,7 +375,7 @@ class EvaluatorService:
 
                 logger.info("Evaluation results for Exercise %s with input type '%s': %s", ex_id, input_type, results)
 
-                threshold = self.exercises_thresholds.get(exercise.exercise_type, 0.5)
+                threshold = PASS_BARS.get(exercise.exercise_type, DEFAULT_PASS_BAR)
                 feedback = feedback_service.generate_feedback(
                     ex_id=ex_id,
                     user_input=user_input,
