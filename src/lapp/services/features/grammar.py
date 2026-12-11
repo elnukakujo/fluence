@@ -213,6 +213,8 @@ class GrammarService:
             logger.warning(f"Grammar item not found: {grammar_id}")
             return False
 
+        from .exercise import ExerciseService      # lazy: exercise imports this module
+        ExerciseService.flag_orphans([grammar_id], session)
         success = db_manager.delete(existing, session=session, commit=False)
 
         if success:

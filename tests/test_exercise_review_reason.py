@@ -26,7 +26,12 @@ def test_review_reason_makes_the_exercise_not_ready_and_round_trips(db):
 
 def test_explicit_none_clears_the_reason_and_omitting_keeps_it(db):
     _seed(db)
-    ex = ExerciseService().create(_d(review_reason="x"), as_dict=True)
+    from lapp.models.components import Word
+    from lapp.models.features import Vocabulary
+    with db.session_scope() as s:     # linked: an unlinked exercise is re-flagged "no association found" (ticket exercise-links-backfill)
+        db.insert(Word(id="word_W1", language_id="lang_L1", word="w"), session=s, commit=False)
+        db.insert(Vocabulary(id="voc_V1", lesson_id="lesson_L1", word_id="word_W1"), session=s, commit=False)
+    ex = ExerciseService().create(_d(review_reason="x", related_vocabulary=["voc_V1"]), as_dict=True)
     kept = ExerciseService().update(ex["id"], _d(question="q2"), as_dict=True)
     assert kept["review_reason"] == "x"
     cleared = ExerciseService().update(ex["id"], _d(review_reason=None), as_dict=True)

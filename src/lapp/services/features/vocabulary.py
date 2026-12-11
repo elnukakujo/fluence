@@ -268,6 +268,8 @@ class VocabularyService:
             logger.warning(f"VocabularyFeature item not found: {voc_id}")
             return False
 
+        from .exercise import ExerciseService      # lazy: exercise imports this module
+        ExerciseService.flag_orphans([voc_id], session)
         success = db_manager.delete(existing, session=session, commit=False)
         if success:
             score_service.delete_for([voc_id], session=session)

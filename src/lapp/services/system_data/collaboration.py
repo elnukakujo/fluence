@@ -444,6 +444,15 @@ class CollaborationService:
                 taken.add(new_id)
         session.flush()
 
+    @staticmethod
+    def _copy_links(e, ne, local: dict) -> None:
+        """Re-link a cloned exercise to the clones of the elements it linked in the same lesson; an element not cloned drops its link, none left = flagged."""
+        ne.related_vocabulary = [local[o.id] for o in e.related_vocabulary if o.id in local]
+        ne.related_grammar = [local[o.id] for o in e.related_grammar if o.id in local]
+        ne.related_calligraphy = [local[o.id] for o in e.related_calligraphy if o.id in local]
+        if not (ne.related_vocabulary or ne.related_grammar or ne.related_calligraphy):
+            ne.review_reason = "no association found"      # EG-24: out of the reviews until linked
+
     def _fork(self, collaborator_id: str, target_type: str, target_id: str, session: Session) -> None:
         """Deep-copy the shared container + descendants into the collaborator's account, mapping progress."""
         from ...models.containers import Language, Lesson
@@ -517,19 +526,24 @@ class CollaborationService:
                                title=lesson.title, level=lesson.level, description=lesson.description)
             session.flush()
             lesson_map[lesson.id] = new_lesson.id
+            local: dict = {}      # old element id -> its clone in THIS lesson (links never cross lessons)
             for v in session.query(Vocabulary).filter(Vocabulary.lesson_id == lesson.id).all():
                 nv = clone(Vocabulary, lesson_id=new_lesson.id, word_id=word_map.get(v.word_id, v.word_id))
                 feature_map[v.id] = nv.id
+                local[v.id] = nv
             for g in session.query(Grammar).filter(Grammar.lesson_id == lesson.id).all():
                 ng = clone(Grammar, lesson_id=new_lesson.id, title=g.title, explanation=g.explanation)
                 feature_map[g.id] = ng.id
+                local[g.id] = ng
             for c in session.query(Calligraphy).filter(Calligraphy.lesson_id == lesson.id).all():
                 nc = clone(Calligraphy, lesson_id=new_lesson.id, character_id=char_map.get(c.character_id, c.character_id))
                 feature_map[c.id] = nc.id
+                local[c.id] = nc
             for e in session.query(Exercise).filter(Exercise.lesson_id == lesson.id).all():
                 ne = clone(Exercise, lesson_id=new_lesson.id, exercise_type=e.exercise_type, question=e.question,
                            answer=e.answer, text_support=e.text_support, content=e.content, category=e.category)
                 feature_map[e.id] = ne.id
+                self._copy_links(e, ne, local)
 
         # map the collaborator's progress (old element id -> new element id)
         element_map: dict[str, str] = {orig_lang_id: new_lang_id}
@@ -627,19 +641,24 @@ class CollaborationService:
                                title=lesson.title, level=lesson.level, description=lesson.description)
             session.flush()
             lesson_map[lesson.id] = new_lesson.id
+            local: dict = {}      # old element id -> its clone in THIS lesson (links never cross lessons)
             for v in session.query(Vocabulary).filter(Vocabulary.lesson_id == lesson.id).all():
                 nv = clone(Vocabulary, lesson_id=new_lesson.id, word_id=word_map.get(v.word_id, v.word_id))
                 feature_map[v.id] = nv.id
+                local[v.id] = nv
             for g in session.query(Grammar).filter(Grammar.lesson_id == lesson.id).all():
                 ng = clone(Grammar, lesson_id=new_lesson.id, title=g.title, explanation=g.explanation)
                 feature_map[g.id] = ng.id
+                local[g.id] = ng
             for c in session.query(Calligraphy).filter(Calligraphy.lesson_id == lesson.id).all():
                 nc = clone(Calligraphy, lesson_id=new_lesson.id, character_id=char_map.get(c.character_id, c.character_id))
                 feature_map[c.id] = nc.id
+                local[c.id] = nc
             for e in session.query(Exercise).filter(Exercise.lesson_id == lesson.id).all():
                 ne = clone(Exercise, lesson_id=new_lesson.id, exercise_type=e.exercise_type, question=e.question,
                            answer=e.answer, text_support=e.text_support, content=e.content, category=e.category)
                 feature_map[e.id] = ne.id
+                self._copy_links(e, ne, local)
 
         element_map: dict[str, str] = {source_language_id: target_language_id}
         element_map.update(word_map)
