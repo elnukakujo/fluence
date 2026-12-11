@@ -53,5 +53,7 @@ def test_unused_factor_and_pass_bars_live_only_in_the_engine():
 
 
 def test_no_feature_service_reads_a_stored_row_for_score_before():
-    """Analysis R1 (D13): `score_before` is the effective score `ScoreService.record` returns as `before`, never `score_service.get(..., skill=...)` (the raw row)."""
-    assert [str(p) for p, t in _sources() if "features" in p.parts and re.search(r"previous_score\s*=\s*previous\.score", t)] == []
+    """Analysis R1 (D13): calligraphy, grammar and exercise log `score_before` from `ScoreService.record`'s `before` (decayed), never the raw row of `get(..., skill=)`."""
+    for name in ("calligraphy", "grammar", "exercise"):
+        text = (SRC / "services" / "features" / f"{name}.py").read_text()
+        assert "previous_score = updated.before" in text and not re.search(r"previous_score\s*=\s*previous\.score", text), name
