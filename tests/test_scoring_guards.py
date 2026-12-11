@@ -50,3 +50,8 @@ def test_unused_factor_and_pass_bars_live_only_in_the_engine():
     assert [str(p) for p, t in _sources() if re.search(r"UNUSED_FACTOR\s*=|PASS_BARS\s*=", t)] == []
     bars = re.compile(r"\"(speaking|type_in_the_blank|organize|translate|answering|conversation|essay|dictation)\"\s*:\s*0\.\d+")
     assert [str(p) for p, t in _sources() if bars.search(t)] == []
+
+
+def test_no_feature_service_reads_a_stored_row_for_score_before():
+    """Analysis R1 (D13): `score_before` is the effective score `ScoreService.record` returns as `before`, never `score_service.get(..., skill=...)` (the raw row)."""
+    assert [str(p) for p, t in _sources() if "features" in p.parts and re.search(r"previous_score\s*=\s*previous\.score", t)] == []
