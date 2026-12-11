@@ -26,6 +26,7 @@ from ..utils.typed_similarity import closeness
 from ..utils.scoring import DEFAULT_PASS_BAR, PASS_BARS
 from .features import ExerciseService
 from .exercises.registry import EXERCISE_TYPES, exercise_type
+from .exercises.verdicts import Element, split_elements
 from .feedback import FeedbackService
 
 # Exercises answered by typing target-language text against one reference answer (free-form types are excluded).
@@ -344,6 +345,17 @@ class EvaluatorService:
             "correct_transcription": correct_transcription,
         }
 
+    @staticmethod
+    def _elements(exercise, answer: str, reference: str):
+        """(rule verdicts, elements left for the AI, the elements concerned) for the elements the exercise's blanks do not already name (spec §5)."""
+        named = {b.get("element_id") for b in ((exercise.content or {}).get("blanks") or []) if isinstance(b, dict)} if exercise.exercise_type == "type_in_the_blank" else set()
+        shown = [Element(v.id, "vocabulary", v.word.word if v.word else None, v.word.word if v.word else v.id, (v.word.translation or "") if v.word else "") for v in exercise.related_vocabulary]
+        shown += [Element(g.id, "grammar", None, g.title, g.explanation or "") for g in exercise.related_grammar]
+        shown += [Element(c.id, "calligraphy", c.character.character if c.character else None, c.character.character if c.character else c.id, "") for c in exercise.related_calligraphy]
+        shown = [e for e in shown if e.id not in named]
+        rules, ask = split_elements(exercise.exercise_type, shown, answer or "", reference or "")
+        return rules, ask, shown
+
     def evaluate(self, ex_id: str, user_input: str, input_type: str, correct_audio_index: int = 0):
         try:
             with db_manager.session_scope() as session:
@@ -376,7 +388,10 @@ class EvaluatorService:
                 logger.info("Evaluation results for Exercise %s with input type '%s': %s", ex_id, input_type, results)
 
                 threshold = PASS_BARS.get(exercise.exercise_type, DEFAULT_PASS_BAR)
-                feedback = feedback_service.generate_feedback(
+                answer_text = results.get("user_transcription", user_input) if input_type == "speech" else results.get("user_answer", user_input)
+                elements = self._elements(exercise, answer_text, results.get("correct_transcription", exercise.answer) if input_type == "speech" else exercise.answer)
+                rules, ask, shown = elements
+                feedback, judged = feedback_service.generate_feedback_and_verdicts(
                     ex_id=ex_id,
                     user_input=user_input,
                     input_type=input_type,
@@ -387,9 +402,12 @@ class EvaluatorService:
                     correct_audio_index=correct_audio_index,
                     session=session,
                     exercise=exercise,
+                    rules=rules, ask=ask, labels={e.id: e.label for e in shown},
                 )
 
-                out = {"correct": results["score"] > threshold, "score": results["score"], "feedback": feedback}
+                out = {"correct": results["score"] > threshold, "score": results["score"], "feedback": feedback,
+                       "elements": [{"element_id": e.id, "kind": e.kind, "verdict": rules[e.id], "by": "rule", "note": "", "quote": None} for e in shown if e.id in rules]
+                                   + [{"element_id": e.id, "kind": e.kind, **judged[e.id], "by": "ai"} for e in shown if e.id in judged]}
                 blanks = (exercise.content or {}).get("blanks") if exercise.exercise_type == "type_in_the_blank" and input_type == "text" else None
                 if blanks:       # per-blank closeness, so each blank can credit its own element
                     language = get_language_by_iso2t(target_lang_code) if target_lang_code else None

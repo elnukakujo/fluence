@@ -9,8 +9,10 @@ from sqlalchemy.orm import Session
 
 from ..core.database import db_manager, transactional
 from ..utils import chat_completion
+from ..utils.model_api import ModelAPIError
 from ..utils.detect_language import get_language_by_iso2t
 from ..services.capabilities import gated_api
+from .exercises.verdicts import Element, parse_judge
 from .features import ExerciseService
 from .system_data import UserPreferencesService
 user_preferences_service = UserPreferencesService()
@@ -31,7 +33,16 @@ class FeedbackService:
 		"4) Mention one strength and one concrete improvement point.\n"
 		"5) Do not provide the correct answer.\n"
 		"6) Do not mention internal model details.\n"
-		"7) You may reference metrics only if useful for the learner."
+		"7) You may reference metrics only if useful for the learner.\n"
+		"8) When PASSED or RULE_VERDICTS are given they are facts: never say everything was right when PASSED is false or an element was used wrongly or not used."
+	)
+
+	judge_instruct = (
+		"For each ELEMENT TO JUDGE decide from USER_INPUT only: used_well | used_wrong | not_used | unsure (unsure when you cannot tell).\n"
+		"used_well and used_wrong need \"quote\": the exact words of USER_INPUT that show it.\n"
+		"Answer ONE JSON object and nothing else: {\"feedback\": \"1-2 sentences in SOURCE_LANG_CODE: one strength, one concrete fix. It must agree with "
+		"RULE_VERDICTS and your verdicts: never say everything was right when PASSED is false or an element is used_wrong or not_used.\", "
+		"\"elements\": [{\"n\": 1, \"verdict\": \"used_well\", \"quote\": \"...\", \"note\": \"at most 120 characters, in SOURCE_LANG_CODE\"}]}"
 	)
 
 	feedback_shots = [
@@ -64,6 +75,8 @@ class FeedbackService:
 			f"USER_INPUT: {context.get('user_input', '')}\n"
 			f"REFERENCE_ANSWER: {context.get('reference_answer', '')}\n"
 			f"METRICS_JSON: {json.dumps(context.get('metrics', {}), ensure_ascii=False)}\n"
+			+ (f"PASSED: {str(bool(context.get('correct', False))).lower()}\nRULE_VERDICTS: {context['rule_text']}\n" if context.get("rule_text") is not None else "")
+			+ (f"ELEMENTS TO JUDGE:\n{context['judge_block']}\n" if context.get("judge_block") else "") +
 			# ponytail: repeated right before OUTPUT (not just in the system prompt) because
 			# reasoning models were writing feedback in the target language instead - the
 			# Chinese question/answer text in the context above biases them toward it otherwise.
@@ -80,6 +93,25 @@ class FeedbackService:
 
 		messages.append({"role": "user", "content": self._format_context(context)})
 		return messages
+
+	def judge(self, context: dict[str, object], asked: list[Element], answer: str, rules: dict[str, str], api: dict | None) -> tuple[str, dict]:
+		"""ONE call through model_api that returns the feedback text AND a verdict per asked element (replaces the plain feedback call, D4).
+		Junk or a failed call is retried once; then (stub feedback, {}): no verdict, every element counts as used (D3, AE-13). Real ids never reach the model."""
+		context = {**context, "rule_text": context.get("rule_text", ""),
+		           "judge_block": "\n".join(f"{n} | {e.kind} | {e.label} | {e.gloss}" for n, e in enumerate(asked, 1))}
+		if not api or not api.get("base_url"):
+			return self._fallback_feedback(context), {}
+		messages = [{"role": "system", "content": self.feedback_instruct + "\n" + self.judge_instruct}, {"role": "user", "content": self._format_context(context)}]
+		for _ in range(2):
+			try:
+				raw = chat_completion(**api, messages=messages, max_tokens=768, temperature=0.2, timeout=30, disable_thinking=True)
+			except ModelAPIError as err:
+				logger.error("judge call failed: %s", err)
+				continue
+			feedback, got = parse_judge(re.sub(r"<think>.*?</think>", "", raw or "", flags=re.DOTALL), asked, answer, rules)
+			if feedback is not None or got:
+				return feedback or self._fallback_feedback(context), got
+		return self._fallback_feedback(context), {}
 
 	def _generate_with_model(self, context: dict[str, object], api: dict | None) -> str:
 		if not api or not api.get("base_url"):
@@ -138,7 +170,10 @@ class FeedbackService:
 
 		return selected["low"]
 
-	def generate_feedback(
+	def generate_feedback(self, *args, **kwargs) -> str:
+		return self.generate_feedback_and_verdicts(*args, **kwargs)[0]
+
+	def generate_feedback_and_verdicts(
 		self,
 		ex_id: str,
 		user_input: str,
@@ -150,7 +185,12 @@ class FeedbackService:
 		correct_audio_index: int = 0,
 		session: Optional[Session] = None,
 		exercise=None,
-	) -> str:
+		rules: Optional[dict] = None,
+		ask: Optional[list] = None,
+		labels: Optional[dict] = None,
+	) -> tuple[str, dict]:
+		"""(feedback, {element id: ai verdict}). `rules` = the rule verdicts already decided {element id: verdict}, handed to the model as facts
+		(`labels` = {element id: the word it is shown as}); `ask` = the elements left for the judge: with any, ONE call returns text and verdicts (D4)."""
 		if exercise is None:
 			exercise = exercise_service.get_by_id(ex_id, session=session)
 			if not exercise:
@@ -159,7 +199,7 @@ class FeedbackService:
 					"score": results.get("score", 0.0),
 					"correct": results.get("score", 0.0) > threshold,
 					"exercise_type": input_type,
-				})
+				}), {}
 
 		context: dict[str, object] = {
 			"exercise_id": ex_id,
@@ -191,10 +231,13 @@ class FeedbackService:
 			user_id = None
 		if not user_id:
 			logger.warning("Cannot resolve user_id from exercise %s — lesson=%s language=%s", ex_id, lesson, language if lesson else None)
-			return self._fallback_feedback(context)
+			return self._fallback_feedback(context), {}
 		prefs = user_preferences_service.get_by_user_id(user_id, session=session)
 		if prefs is not None and prefs.ai_feedback_enabled is False:
-			return self._fallback_feedback(context)
+			return self._fallback_feedback(context), {}
 
 		api = gated_api(prefs, "text_gen") if prefs else None
-		return self._generate_with_model(context, api=api)
+		context["rule_text"] = "; ".join(f"{(labels or {}).get(i, '?')} {v}" for i, v in (rules or {}).items())
+		if ask:
+			return self.judge(context, ask, str(context["user_input"]), rules or {}, api)
+		return self._generate_with_model(context, api=api), {}
