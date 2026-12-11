@@ -335,6 +335,8 @@ class CalligraphyService:
             logger.warning(f"Calligraphy item not found: {calligraphy_id}")
             return False
 
+        from .exercise import ExerciseService      # lazy: exercise imports this module
+        ExerciseService.flag_orphans([calligraphy_id], session)
         success = db_manager.delete(existing, session=session, commit=False)
 
         if success:

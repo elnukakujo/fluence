@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Optional
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 import logging
@@ -7,7 +8,7 @@ import logging
 from flask import g, has_request_context, request
 
 from ...core.database import db_manager, transactional, resolve_related
-from ...models.features import Exercise
+from ...models.features import Calligraphy, Exercise, Grammar, Vocabulary
 from ...schemas.features import ExerciseDict
 from ...schemas.data_collection.progress_tracking import ProgressTrackingDict
 from ...models.data_collection import ProgressTracking
@@ -250,13 +251,13 @@ class ExerciseService:
         related_vocabulary = update_data.pop("related_vocabulary", None)
         related_grammar = update_data.pop("related_grammar", None)
 
+        given = (related_calligraphy, related_vocabulary, related_grammar)
+        current = (existing.related_calligraphy, existing.related_vocabulary, existing.related_grammar)
+        # only the lists present in the payload are replaced; an omitted list keeps what it has (owner 2026-12-11)
+        final = tuple(n if g is not None else list(c) for g, n, c in zip(given, self._resolve_associations(*given, session), current))
         if strict:      # before any write; links already stored stay allowed even if they cross lessons
-            kept = {o.id for o in [*existing.related_calligraphy, *existing.related_vocabulary, *existing.related_grammar]}
-            if related_calligraphy is None and related_vocabulary is None and related_grammar is None:
-                self._check_links(existing.lesson_id, [], [*existing.related_calligraphy, *existing.related_vocabulary, *existing.related_grammar], kept)
-            else:
-                asked = [*(related_calligraphy or []), *(related_vocabulary or []), *(related_grammar or [])]
-                self._check_links(existing.lesson_id, asked, [o for r in self._resolve_associations(related_calligraphy, related_vocabulary, related_grammar, session) for o in r], kept)
+            kept = {o.id for c in current for o in c}
+            self._check_links(existing.lesson_id, [i for g in given for i in (g or [])], [o for f in final for o in f], kept)
 
         for key, value in update_data.items():
             setattr(existing, key, value)
@@ -267,13 +268,8 @@ class ExerciseService:
         if "review_reason" in data.model_fields_set and data.review_reason is None:
             existing.review_reason = None   # accepting a generated exercise clears its reason
 
-        if related_calligraphy is not None or related_vocabulary is not None or related_grammar is not None:
-            existing.related_calligraphy, existing.related_vocabulary, existing.related_grammar = self._resolve_associations(
-                calligraphy=related_calligraphy,
-                vocabulary=related_vocabulary,
-                grammar=related_grammar,
-                session=session,
-            )
+        if any(g is not None for g in given):
+            existing.related_calligraphy, existing.related_vocabulary, existing.related_grammar = final
 
         if not (existing.related_calligraphy or existing.related_vocabulary or existing.related_grammar) and not existing.review_reason:
             existing.review_reason = NO_LINK_REASON     # internal paths only: strict refused above
@@ -285,6 +281,16 @@ class ExerciseService:
 
         result = db_manager.modify(existing, session=session, commit=False)
         return self._serialize(result, as_dict, include_relations)
+
+    @staticmethod
+    def flag_orphans(element_ids: list[str], session: Session) -> None:
+        """Call BEFORE deleting elements: an exercise left with no link is kept and flagged (owner 2026-12-11), so it leaves the daily review."""
+        ids = set(element_ids)
+        rows = session.query(Exercise).filter(or_(Exercise.related_vocabulary.any(Vocabulary.id.in_(ids)), Exercise.related_grammar.any(Grammar.id.in_(ids)),
+                                                  Exercise.related_calligraphy.any(Calligraphy.id.in_(ids)))).all()
+        for ex in rows:
+            if not ex.review_reason and all(o.id in ids for o in [*ex.related_vocabulary, *ex.related_grammar, *ex.related_calligraphy]):
+                ex.review_reason = NO_LINK_REASON
 
     @transactional
     def delete(self, ex_id: str, session: Optional[Session] = None) -> bool:
