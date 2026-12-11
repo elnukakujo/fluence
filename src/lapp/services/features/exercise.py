@@ -360,10 +360,14 @@ class ExerciseService:
             g.review_card_id = ex_id             # every row this exercise writes is one card (ST-9)
         started = datetime.now()
         try:
-            steps = plan_credit(list(linked), results, not_used, passed, skill=skill, evidence_type=evidence_type or (results[0]["evidence_type"] if results else "typed"),
+            # RC-25: each result is capped by its kind BEFORE the element is averaged (a capped mean of 0.5 would pass; 0.75 and 0 does not)
+            cap = lambda r: min(r["quality"], hint_cap(hint_steps(kind_of(r["element_id"]).name, hints or [])))
+            capped = [{**r, "quality": cap(r)} for r in results]
+            steps = plan_credit(list(linked), capped, not_used, passed, skill=skill, evidence_type=evidence_type or (results[0]["evidence_type"] if results else "typed"),
                                 complete=complete)
             lowered, faces = self._credit_steps(ex_id, steps, linked, passed, user_id, duration_ms, hint_used, hints or [], attempt,
                                                  evidence_type or (results[0]["evidence_type"] if results else "typed"), session)
+            lowered |= {r["element_id"] for r in results if cap(r) < r["quality"]}
         finally:
             if has_request_context():
                 g.review_card_id = None
